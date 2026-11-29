@@ -1234,6 +1234,7 @@ async function loadMeetupsByDate(dateStr, forceRefresh = false) {
         const cleanedSessionNotes = String(s.session_notes || "")
           .replace(/\[FORCE_FULL\]\n?/g, "")
           .replace(/\[RESERVED:\d+\]\n?/g, "")
+          .replace(/\[RESERVED_NAMES:[^\]]*\]\n?/g, "")
           .trim();
         const effectiveSessionStatus = s.status === "full" || (s.status === "open" && hasForceFull) ? "full" : (s.status || "open");
 
@@ -1353,6 +1354,11 @@ async function fetchRoster(meetupId, dateStr) {
     const session = sessionRes?.data;
     const reservedMatch = String(session?.session_notes || "").match(/\[RESERVED:(\d+)\]/);
     const reservedCount = reservedMatch ? Math.max(0, parseInt(reservedMatch[1], 10) || 0) : 0;
+    const reservedNamesMatch = String(session?.session_notes || "").match(/\[RESERVED_NAMES:([^\]]*)\]/);
+    let reservedNames = [];
+    if (reservedNamesMatch && reservedNamesMatch[1]) {
+      reservedNames = reservedNamesMatch[1].split(',').map(s => s.trim());
+    }
     const participants = session?.participants || [];
     const absentUserIds = new Set(participants.filter(p => p.status === 'absent').map(p => String(p.user?.id)));
 
@@ -1410,6 +1416,7 @@ async function fetchRoster(meetupId, dateStr) {
 
     const rows = [...memberRows, ...signupRows];
     rows.reservedCount = reservedCount;
+    rows.reservedNames = reservedNames;
     rosterCache.set(key, rows);
     return rows;
   } catch (err) {
@@ -1880,16 +1887,28 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
         </div>
       </div>`;
     };
-    const reservedRowHtml = reservedCount > 0
-      ? `<div class="person" style="background: #f5f3ff; border-color: #ddd6fe;">
-          <div class="person-main">
-            <div class="person-name" style="color: #5b21b6; font-weight: 800;">🔒 團主保留名額</div>
+    const reservedNames = rows?.reservedNames || [];
+    let reservedRowHtml = "";
+    if (reservedCount > 0) {
+      const rHtmls = [];
+      for (let i = 0; i < reservedCount; i++) {
+        const customName = reservedNames[i] || "";
+        const displayName = customName
+          ? `🔒 團主保留：${escapeHtml(customName)}`
+          : `🔒 團主保留名額${reservedCount > 1 ? ` (${i + 1})` : ""}`;
+        rHtmls.push(`
+          <div class="person" style="background: #f5f3ff; border-color: #ddd6fe; margin-top: 4px;">
+            <div class="person-main">
+              <div class="person-name" style="color: #5b21b6; font-weight: 800;">${displayName}</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+              <span class="pill" style="background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px;">團主保留</span>
+            </div>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-            <span class="pill" style="background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px;">保留 ${reservedCount} 位</span>
-          </div>
-        </div>`
-      : "";
+        `);
+      }
+      reservedRowHtml = rHtmls.join("");
+    }
     const confirmedListHtml = (confirmedRows.length || reservedCount > 0)
       ? `${confirmedRows.map(renderPerson).join("")}${reservedRowHtml}`
       : `<p class="muted">目前尚無正取。</p>`;
@@ -5367,7 +5386,7 @@ async function loadMemberDashboard() {
           status: status,
           session_auto_cancelled: Boolean(isAutoCancel),
           auto_cancel_reason: isAutoCancel
-            ? String(s?.session_notes || "").replace(/\[FORCE_FULL\]\n?/g, "").replace(/\[RESERVED:\d+\]\n?/g, "").trim()
+            ? String(s?.session_notes || "").replace(/\[FORCE_FULL\]\n?/g, "").replace(/\[RESERVED:\d+\]\n?/g, "").replace(/\[RESERVED_NAMES:[^\]]*\]\n?/g, "").trim()
             : "",
           is_member: true,
           people_count: 1,
@@ -5409,7 +5428,7 @@ async function loadMemberDashboard() {
             status: s.status,
             session_auto_cancelled: Boolean(isAutoCancel),
             auto_cancel_reason: isAutoCancel
-              ? String(s.session?.session_notes || "").replace(/\[FORCE_FULL\]\n?/g, "").replace(/\[RESERVED:\d+\]\n?/g, "").trim()
+              ? String(s.session?.session_notes || "").replace(/\[FORCE_FULL\]\n?/g, "").replace(/\[RESERVED:\d+\]\n?/g, "").replace(/\[RESERVED_NAMES:[^\]]*\]\n?/g, "").trim()
               : "",
             is_member: memberMeetupIds.has(s.session?.meetup?.id),
             people_count: s.people_count || 1,
