@@ -173,27 +173,19 @@ export async function POST(request) {
       }
       seenLineUserIds.add(lineUserId);
       
-      // Deduct 1 point from organizer quota (扣點制：數量沒了就不再發送)
+      // Deduct 1 point from organizer quota (無限制發送，記錄日誌)
       if (organizerId) {
         try {
-          const { data: deductResult, error: rpcError } = await client.rpc("deduct_organizer_message_quota", {
+          await client.rpc("deduct_organizer_message_quota", {
             p_organizer_id: organizerId,
             p_message_type: "reminder",
             p_recipient_phone: player.phone,
             p_content: `行前提醒: ${playerNickname} - ${formattedDate || date} - ${meetupName}`,
             p_cost: 1,
-            p_allow_overdraft: false // 扣點制：數量沒了就不再發送
+            p_allow_overdraft: true // 無限制發送
           });
-          
-          const deductRes = Array.isArray(deductResult) ? deductResult[0] : deductResult;
-          if (rpcError || !deductRes?.ok) {
-            console.log(`[Match Reminder] Skipped LINE push for ${player.phone} because organizer quota is exhausted or LINE disabled: ${deductRes?.message || rpcError?.message}`);
-            continue; // Skip sending LINE message to this player
-          }
-          console.log(`[Usage Deducted] Organizer (${organizerId}) remaining quota: ${deductRes.remaining_quota}`);
         } catch (deductErr) {
-          console.error("Failed to deduct message quota:", deductErr);
-          continue; // Skip sending LINE message on deduction failure
+          console.error("Failed to log message quota:", deductErr);
         }
       }
       

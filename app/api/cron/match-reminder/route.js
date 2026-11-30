@@ -458,31 +458,33 @@ async function handleCronMatchReminder(request) {
           }
         }
 
-        // (3) 若有 LINE User ID 且有團主 ID，透過扣點制發送 LINE 官方 Flex 卡片（加防重複保護）
+        // (3) 若有 LINE User ID 且有團主 ID，發送 LINE 官方 Flex 卡片（無限制發送）
         if (organizerId && u.line_user_id && !seenLineUserIds.has(u.line_user_id)) {
           seenLineUserIds.add(u.line_user_id);
           try {
-            const { data: deductResult, error: rpcError } = await client.rpc("deduct_organizer_message_quota", {
+            await client.rpc("deduct_organizer_message_quota", {
               p_organizer_id: organizerId,
               p_message_type: "reminder",
               p_recipient_phone: u.phone || "",
               p_content: `即將開打提醒: ${playerNickname} - ${s.session_date} ${startTimeStr} - ${meetupName}`,
               p_cost: 1,
-              p_allow_overdraft: false
+              p_allow_overdraft: true
             });
+          } catch (deductErr) {
+            console.error("[Cron:MatchReminder] Log message quota error:", deductErr);
+          }
 
-            const deductRes = Array.isArray(deductResult) ? deductResult[0] : deductResult;
-            if (!rpcError && deductRes?.ok) {
-              const flexContents = {
-                type: "bubble",
-                size: "giga",
-                styles: {
-                  header: { backgroundColor: "#0f172a" },
-                  body: { backgroundColor: "#1e3a8a" },
-                  footer: { backgroundColor: "#0f172a" }
-                },
-                header: {
-                  type: "box",
+          try {
+            const flexContents = {
+              type: "bubble",
+              size: "giga",
+              styles: {
+                header: { backgroundColor: "#0f172a" },
+                body: { backgroundColor: "#1e3a8a" },
+                footer: { backgroundColor: "#0f172a" }
+              },
+              header: {
+                type: "box",
                   layout: "vertical",
                   contents: [
                     {
@@ -573,9 +575,6 @@ async function handleCronMatchReminder(request) {
 
               const sent = await sendLinePushFlex(u.line_user_id, flexContents, `⏰ 開賽提醒：${meetupName} 即將於 ${startTimeStr} 開打！`);
               if (sent) totalSentLine++;
-            } else {
-              console.log(`[Cron:MatchReminder] Skipped LINE push for ${u.phone}: ${deductRes?.message || rpcError?.message}`);
-            }
           } catch (lineErr) {
             console.error("[Cron:MatchReminder] LINE push error:", lineErr);
           }

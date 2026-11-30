@@ -279,32 +279,28 @@ export async function POST(request) {
       }
     }
 
-    // 6. Send LINE Push Message (if linked and organizer LINE push enabled & quota allows)
+    // 6. Send LINE Push Message (if linked and organizer LINE push enabled)
     let lineSuccess = false;
     let skipReason = "";
 
     if (lineUserId && member.organizer_id && member.organizers?.is_line_push_enabled !== false) {
       try {
-        const { data: deductResult, error: rpcError } = await client.rpc("deduct_organizer_message_quota", {
+        await client.rpc("deduct_organizer_message_quota", {
           p_organizer_id: member.organizer_id,
           p_message_type: "transaction",
           p_recipient_phone: userObj?.phone || null,
           p_content: `${headerTitle}: ${playerNickname} - ${amountDisplay} 點 (${notesText})`,
           p_cost: 1,
-          p_allow_overdraft: false // 扣點制：數量沒了就不再發送
+          p_allow_overdraft: true // 無限制發送
         });
-
-        const deductRes = Array.isArray(deductResult) ? deductResult[0] : deductResult;
-        if (!rpcError && deductRes?.ok) {
-          lineSuccess = await sendLinePushFlex(lineUserId, flexContents, `匹克球同樂會 - ${headerTitle}`);
-          console.log(`[Transaction Quota Deducted] Organizer (${member.organizer_id}) remaining quota: ${deductRes.remaining_quota}`);
-        } else {
-          skipReason = deductRes?.message || rpcError?.message || "LINE 免費額度已用完或團主已關閉 LINE 推播";
-          console.log(`[Transaction LINE Push Skipped]: ${skipReason}`);
-        }
       } catch (deductErr) {
-        console.error("Failed to deduct transaction quota:", deductErr);
-        skipReason = "推播額度檢核異常";
+        console.error("Failed to log transaction quota:", deductErr);
+      }
+
+      try {
+        lineSuccess = await sendLinePushFlex(lineUserId, flexContents, `匹克球同樂會 - ${headerTitle}`);
+      } catch (lineErr) {
+        console.error("Failed to send transaction LINE push:", lineErr);
       }
     } else if (lineUserId && member.organizers?.is_line_push_enabled === false) {
       skipReason = "團主已關閉 LINE 官方推播";

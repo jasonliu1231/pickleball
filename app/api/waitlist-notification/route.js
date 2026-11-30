@@ -295,32 +295,23 @@ export async function POST(request) {
       });
     }
 
-    // Deduct LINE push quota from organizer balance (扣點制：數量沒了就不再發送)
+    // Deduct LINE push quota from organizer balance (無限制發送，記錄日誌)
     let canSendLine = false;
     let skipReason = "";
 
     if (lineUserId && isLinePushEnabled) {
+      canSendLine = true;
       try {
-        const { data: deductResult, error: rpcError } = await client.rpc("deduct_organizer_message_quota", {
+        await client.rpc("deduct_organizer_message_quota", {
           p_organizer_id: organizerId,
           p_message_type: "waitlist",
           p_recipient_phone: effectivePhone,
           p_content: `遞補成功: ${playerNickname} - ${formattedDate || reservation_date} - ${meetupName}`,
           p_cost: 1,
-          p_allow_overdraft: false // 扣點制：數量沒了就不再發送
+          p_allow_overdraft: true // 無限制發送
         });
-        
-        const deductRes = Array.isArray(deductResult) ? deductResult[0] : deductResult;
-        if (!rpcError && deductRes?.ok) {
-          canSendLine = true;
-          console.log(`[Usage Deducted] Organizer ${orgName} (${organizerId}) remaining quota: ${deductRes.remaining_quota}`);
-        } else {
-          skipReason = deductRes?.message || rpcError?.message || "LINE 免費額度已用完或團主已關閉 LINE 推播";
-          console.log(`[LINE Push Skipped] Organizer ${orgName}: ${skipReason}`);
-        }
       } catch (deductErr) {
-        console.error("Failed to deduct message quota:", deductErr);
-        skipReason = "推播額度檢核異常";
+        console.error("Failed to log message quota:", deductErr);
       }
     } else if (lineUserId && !isLinePushEnabled) {
       skipReason = "團主已關閉 LINE 官方推播";

@@ -146,28 +146,30 @@ export async function POST(request) {
         }
       }
 
-      // (3) LINE 官方推播：若團主有開啟 LINE 官方推送且有額度，發送官方 Flex 卡片
+      // (3) LINE 官方推播：若團主有開啟 LINE 官方推送，發送官方 Flex 卡片（無限制發送）
       if (organizerId && isLinePushEnabled && u.line_user_id) {
         try {
-          const { data: deductResult, error: rpcError } = await client.rpc("deduct_organizer_message_quota", {
+          await client.rpc("deduct_organizer_message_quota", {
             p_organizer_id: organizerId,
             p_message_type: "exclusion",
             p_recipient_phone: cleanPh || "",
             p_content: `場次停開通知: ${playerNickname} - ${exclude_date} - ${meetupName} (${reasonText})`,
             p_cost: 1,
-            p_allow_overdraft: false
+            p_allow_overdraft: true
           });
+        } catch (deductErr) {
+          console.error("Failed to log message quota:", deductErr);
+        }
 
-          const deductRes = Array.isArray(deductResult) ? deductResult[0] : deductResult;
-          if (!rpcError && deductRes?.ok) {
-            const flexContents = {
-              type: "bubble",
-              size: "giga",
-              styles: {
-                header: { backgroundColor: "#450a0a" },
-                body: { backgroundColor: "#7f1d1d" },
-                footer: { backgroundColor: "#450a0a" }
-              },
+        try {
+          const flexContents = {
+            type: "bubble",
+            size: "giga",
+            styles: {
+              header: { backgroundColor: "#450a0a" },
+              body: { backgroundColor: "#7f1d1d" },
+              footer: { backgroundColor: "#450a0a" }
+            },
               header: {
                 type: "box",
                 layout: "vertical",
