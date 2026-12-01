@@ -260,7 +260,6 @@ export async function POST(request) {
 
             const sent = await sendLinePushFlex(u.line_user_id, flexContents, `🛑 場次停開通知：${formattedDate} ${meetupName} 停開一次（${reasonText}）`);
             if (sent) sentLineCount++;
-          }
         } catch (lineErr) {
           console.warn("[SessionCancel] LINE push error:", lineErr);
         }
