@@ -1338,7 +1338,7 @@ async function fetchRoster(meetupId, dateStr) {
   if (rosterCache.has(key)) return rosterCache.get(key);
 
   try {
-    const [sessionRes, subsRes] = await Promise.all([
+    const [sessionRes, subsRes, meetupRes] = await Promise.all([
       client
         .from("sessions")
         .select("id, session_notes, participants:session_participants(id, people_count, status, note, created_at, user:users(id, name, phone, is_beginner, skill_level, rating))")
@@ -1348,8 +1348,26 @@ async function fetchRoster(meetupId, dateStr) {
       client
         .from("member_meetup_subscriptions")
         .select("organizer_member_id, organizer_member:organizer_members(id, user_id, note, status, created_at, user:users(id, name, phone, is_beginner, skill_level, rating))")
-        .eq("meetup_id", meetupId)
+        .eq("meetup_id", meetupId),
+      client
+        .from("meetups")
+        .select("organizer_id")
+        .eq("id", meetupId)
+        .maybeSingle()
     ]);
+
+    const organizerId = meetupRes?.data?.organizer_id || null;
+    const clubMemberUserIds = new Set();
+    if (organizerId) {
+      const { data: orgMembers } = await client
+        .from("organizer_members")
+        .select("user_id")
+        .eq("organizer_id", organizerId)
+        .eq("status", "active");
+      (orgMembers || []).forEach(om => {
+        if (om.user_id) clubMemberUserIds.add(String(om.user_id));
+      });
+    }
 
     const session = sessionRes?.data;
     const reservedMatch = String(session?.session_notes || "").match(/\[RESERVED:(\d+)\]/);
@@ -1385,7 +1403,8 @@ async function fetchRoster(meetupId, dateStr) {
         status: "confirmed",
         note: cleanMemberNote,
         created_at: om.created_at || null,
-        source: "member"
+        source: "member",
+        is_member: true
       });
     });
 
@@ -1409,7 +1428,8 @@ async function fetchRoster(meetupId, dateStr) {
         status: x.status === "attended" ? "confirmed" : x.status,
         note: ["會員線上自主請假", "LINE行前提醒自主請假", "已登記請假"].includes(String(x.note || "").trim()) ? "" : x.note,
         created_at: x.created_at,
-        source: "signup"
+        source: "signup",
+        is_member: Boolean(x.user?.id && clubMemberUserIds.has(String(x.user.id)))
       }));
 
     signupRows.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
@@ -1879,7 +1899,7 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
       return `
       <div class="person">
         <div class="person-main">
-          <div class="person-name">${idx + 1}. ${escapeHtml(r.display_name || r.nickname || "球友")}${countSuffix} ${r.source === "member" ? "<span class=\"pill member-pill\" style=\"background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;font-size:10.5px;padding:1px 6px;margin-left:4px;\">會員</span>" : ""}</div>
+          <div class="person-name">${idx + 1}. ${escapeHtml(r.display_name || r.nickname || "球友")}${countSuffix} ${(r.source === "member" || r.is_member) ? "<span class=\"pill member-pill\" style=\"background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;font-size:10.5px;padding:1px 6px;margin-left:4px;\">會員</span>" : ""}</div>
           ${r.note ? `<div class="person-note">${escapeHtml(r.note)}</div>` : ""}
         </div>
         <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
