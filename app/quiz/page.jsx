@@ -115,6 +115,7 @@ export default function QuizPage() {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState({});
   const [isCompleted, setIsCompleted] = useState(false);
+  const [imageZoomOpen, setImageZoomOpen] = useState(false);
 
   const currentQ = QUIZ_QUESTIONS[currentIdx];
   const total = QUIZ_QUESTIONS.length;
@@ -147,10 +148,10 @@ export default function QuizPage() {
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "#f8fafc", padding: "32px 16px" }}>
-      <div style={{ maxWidth: "600px", margin: "0 auto" }}>
+      <div style={{ maxWidth: "960px", margin: "0 auto" }}>
         
         {/* Header */}
-        <div style={{ textAlign: "center", marginBottom: "24px" }}>
+        <div style={{ textAlign: "center", marginBottom: "22px" }}>
           <Link href="/" style={{ textDecoration: "none", color: "#64748b", fontSize: "14px", fontWeight: "600" }}>
             ← 返回預約首頁
           </Link>
@@ -162,6 +163,75 @@ export default function QuizPage() {
           </p>
         </div>
 
+        {/* 程度分級參考圖卡 */}
+        <div
+          style={{
+            backgroundColor: "#ffffff",
+            borderRadius: "20px",
+            padding: "14px",
+            marginBottom: "24px",
+            boxShadow: "0 4px 16px rgba(15, 23, 42, 0.05)",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "8px",
+              marginBottom: "10px",
+              padding: "0 4px",
+            }}
+          >
+            <span style={{ fontSize: "14px", fontWeight: "800", color: "#0f172a" }}>
+              📊 匹克球分級程度對照表（2.0 ～ 4.0）
+            </span>
+            <button
+              type="button"
+              onClick={() => setImageZoomOpen(true)}
+              style={{
+                border: "1px solid #bfdbfe",
+                backgroundColor: "#eff6ff",
+                color: "#1d4ed8",
+                fontSize: "12px",
+                fontWeight: "700",
+                padding: "4px 10px",
+                borderRadius: "999px",
+                cursor: "pointer",
+              }}
+            >
+              🔍 點擊放大檢視
+            </button>
+          </div>
+          <div
+            onClick={() => setImageZoomOpen(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") setImageZoomOpen(true);
+            }}
+            style={{
+              cursor: "zoom-in",
+              borderRadius: "12px",
+              overflow: "hidden",
+              border: "1px solid #f1f5f9",
+            }}
+          >
+            <img
+              src="/images/skill-levels-guide.jpg"
+              alt="匹克球分級程度對照表：2.0 新手上路、2.5 能對打了、2.8 新手後段、3.0 穩定成形、3.5 真正中階、4.0 進階玩家"
+              style={{
+                width: "100%",
+                height: "auto",
+                display: "block",
+              }}
+            />
+          </div>
+        </div>
+
+        <div style={{ maxWidth: "600px", margin: "0 auto" }}>
         {!isCompleted ? (
           <div style={{ backgroundColor: "#ffffff", borderRadius: "20px", padding: "24px 20px", boxShadow: "0 4px 16px rgba(15, 23, 42, 0.05)", border: "1px solid #e2e8f0" }}>
             
@@ -336,7 +406,81 @@ export default function QuizPage() {
             </div>
           </div>
         )}
+        </div>
       </div>
+
+      {/* 放大檢視彈窗（手機可左右滑動看清所有文字） */}
+      {imageZoomOpen && (
+        <div
+          onClick={() => setImageZoomOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            backgroundColor: "rgba(15, 23, 42, 0.86)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "1080px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#ffffff" }}>
+              <span style={{ fontSize: "13px", fontWeight: "700", opacity: 0.9 }}>
+                💡 手機可左右滑動瀏覽各級詳細說明
+              </span>
+              <button
+                type="button"
+                onClick={() => setImageZoomOpen(false)}
+                style={{
+                  border: "1px solid rgba(255,255,255,0.3)",
+                  backgroundColor: "rgba(255,255,255,0.14)",
+                  color: "#ffffff",
+                  borderRadius: "999px",
+                  padding: "6px 14px",
+                  fontSize: "13px",
+                  fontWeight: "800",
+                  cursor: "pointer",
+                }}
+              >
+                ✕ 關閉
+              </button>
+            </div>
+            <div
+              style={{
+                width: "100%",
+                overflowX: "auto",
+                WebkitOverflowScrolling: "touch",
+                borderRadius: "14px",
+                backgroundColor: "#ffffff",
+                padding: "6px",
+              }}
+            >
+              <img
+                src="/images/skill-levels-guide.jpg"
+                alt="匹克球分級程度對照表放大圖"
+                style={{
+                  width: "1024px",
+                  maxWidth: "none",
+                  height: "auto",
+                  display: "block",
+                  borderRadius: "10px",
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
