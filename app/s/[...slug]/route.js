@@ -111,7 +111,24 @@ export async function GET(request, { params }) {
         }
         const sTime = m.start_time ? String(m.start_time).slice(0, 5) : "";
         const eTime = m.end_time ? String(m.end_time).slice(0, 5) : "";
-        const timeLabel = sTime && eTime ? `${sTime}–${eTime}` : sTime;
+        let durText = "";
+        if (sTime && eTime) {
+          const [sH, sM = 0] = sTime.split(":").map(Number);
+          const [eH, eM = 0] = eTime.split(":").map(Number);
+          if (!Number.isNaN(sH) && !Number.isNaN(eH)) {
+            let diffMins = (eH * 60 + (eM || 0)) - (sH * 60 + (sM || 0));
+            if (diffMins < 0) diffMins += 24 * 60;
+            if (diffMins > 0 && diffMins <= 24 * 60) {
+              if (diffMins < 60) durText = `${diffMins} 分鐘`;
+              else {
+                const dh = Math.floor(diffMins / 60);
+                const dm = diffMins % 60;
+                durText = dm === 0 ? `${dh} 小時` : dm === 30 ? `${dh}.5 小時` : `${dh}小時${dm}分`;
+              }
+            }
+          }
+        }
+        const timeLabel = sTime && eTime ? `${sTime}–${eTime}${durText ? `（${durText}）` : ""}` : sTime;
 
         const city = String(m.city || "").trim();
         const venue = String(m.address || "").trim();

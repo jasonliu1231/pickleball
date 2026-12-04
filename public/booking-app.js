@@ -459,7 +459,10 @@ function formatMeetupShareText(m, dateStr, shareUrl, confirmedCount = null) {
   }
   const sTime = m.start_time ? String(m.start_time).slice(0, 5) : "";
   const eTime = m.end_time ? String(m.end_time).slice(0, 5) : "";
-  const timeLabel = sTime && eTime ? `${sTime}–${eTime}` : (sTime || "時間另行公告");
+  const durText = calculateDurationText(m.start_time, m.end_time);
+  const timeLabel = sTime && eTime
+    ? `${sTime}–${eTime}${durText ? `（${durText}）` : ""}`
+    : (sTime || "時間另行公告");
 
   const city = String(m.city || "").trim();
   const venue = String(m.address || "").trim();
