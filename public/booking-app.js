@@ -1232,6 +1232,8 @@ async function loadMeetupsByDate(dateStr, forceRefresh = false) {
         const realConfirmed = memberCount + signupConfirmed;
         const hasGuestFeeOverride = s.guest_fee_override !== null && s.guest_fee_override !== undefined && String(s.guest_fee_override).trim() !== "";
         const effectiveGuestFee = hasGuestFeeOverride ? String(s.guest_fee_override).trim() : m.guest_fee;
+        const hasMemberFeeOverride = s.member_fee_override !== null && s.member_fee_override !== undefined && String(s.member_fee_override).trim() !== "";
+        const effectiveMemberFee = hasMemberFeeOverride ? Number(s.member_fee_override) : m.member_fee;
 
         const hasForceFull = String(s.session_notes || "").includes("[FORCE_FULL]");
         const cleanedSessionNotes = String(s.session_notes || "")
@@ -1245,6 +1247,8 @@ async function loadMeetupsByDate(dateStr, forceRefresh = false) {
           ...m,
           guest_fee: effectiveGuestFee,
           guest_fee_override: hasGuestFeeOverride ? String(s.guest_fee_override).trim() : null,
+          member_fee: effectiveMemberFee,
+          member_fee_override: hasMemberFeeOverride ? Number(s.member_fee_override) : null,
           city: meetupCity,
           session_id: s.id,
           session_date: s.session_date,
@@ -1537,6 +1541,27 @@ function formatFeeDisplay(m) {
     return "場租平分";
   }
   return "現場公告";
+}
+
+function getMemberFeeDisplay(m) {
+  if (!m || !m.organizer_id) return null;
+  const rawGuest = m.guest_fee ?? m.fee;
+  if (rawGuest === null || rawGuest === undefined || String(rawGuest).trim() === "") return null;
+  const gStr = String(rawGuest).trim();
+  if (gStr.includes("平分") || gStr.includes("均分") || gStr.includes("分攤") || gStr === "免費" || gStr === "免收") {
+    return null;
+  }
+  const gNum = Number(gStr.replace(/^\$/, ""));
+  if (isNaN(gNum) || gNum <= 0) return null;
+
+  const rawMember = (m.member_fee_override !== null && m.member_fee_override !== undefined && String(m.member_fee_override).trim() !== "")
+    ? m.member_fee_override
+    : m.member_fee;
+  if (rawMember === null || rawMember === undefined || String(rawMember).trim() === "") return null;
+  const mNum = Number(rawMember);
+  if (isNaN(mNum) || mNum <= 0 || mNum >= gNum) return null;
+
+  return `會員價 $${mNum}`;
 }
 
 function renderMeetups(meetups) {
@@ -1990,6 +2015,18 @@ function openSignup(meetup, initialPwd = null) {
       : ["現金"];
     const pmText = methods.length > 0 ? `｜${methods.join(" / ")}` : "";
     $("modalFeeText").textContent = `${formatFeeDisplay(meetup)}${pmText}`;
+  }
+  const memberFeeBadge = $("modalMemberFeeBadge");
+  const memberFeeTextEl = $("modalMemberFeeText");
+  if (memberFeeBadge && memberFeeTextEl) {
+    const memberFeeLabel = getMemberFeeDisplay(meetup);
+    if (memberFeeLabel) {
+      memberFeeTextEl.textContent = memberFeeLabel;
+      memberFeeBadge.style.display = "inline-flex";
+    } else {
+      memberFeeTextEl.textContent = "--";
+      memberFeeBadge.style.display = "none";
+    }
   }
   if ($("modalAddressText")) {
     const loc = [meetup.city, meetup.address].filter(Boolean).join(" ");

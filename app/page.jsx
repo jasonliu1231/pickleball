@@ -99,6 +99,9 @@ export default function Page() {
                   <span id="modalFeeBadge" style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "#ecfdf5", color: "#065f46", border: "1px solid #a7f3d0", padding: "4px 10px", borderRadius: "8px", fontSize: "12.5px", fontWeight: "800", lineHeight: "1.4" }}>
                     💰 <span id="modalFeeText">--</span>
                   </span>
+                  <span id="modalMemberFeeBadge" style={{ display: "none", alignItems: "center", gap: "4px", background: "#fffbeb", color: "#b45309", border: "1px solid #fde68a", padding: "4px 10px", borderRadius: "8px", fontSize: "12.5px", fontWeight: "800", lineHeight: "1.4" }}>
+                    👑 <span id="modalMemberFeeText">--</span>
+                  </span>
                 </div>
                 <div id="modalContactButtonsRow" style={{ display: "none", flexWrap: "wrap", alignItems: "center", gap: "6px", maxWidth: "100%", padding: "4px 10px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "8px", minHeight: "32px", boxSizing: "border-box" }}>
                   <strong style={{ color: "#64748b", fontSize: "11px", marginRight: "4px", whiteSpace: "nowrap" }}>快速前往</strong>
