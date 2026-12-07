@@ -1240,6 +1240,7 @@ async function loadMeetupsByDate(dateStr, forceRefresh = false) {
           .replace(/\[FORCE_FULL\]\n?/g, "")
           .replace(/\[RESERVED:\d+\]\n?/g, "")
           .replace(/\[RESERVED_NAMES:[^\]]*\]\n?/g, "")
+          .replace(/\[RESERVED_SKILLS:[^\]]*\]\n?/g, "")
           .trim();
         const effectiveSessionStatus = s.status === "full" || (s.status === "open" && hasForceFull) ? "full" : (s.status || "open");
 
@@ -1384,6 +1385,11 @@ async function fetchRoster(meetupId, dateStr) {
     if (reservedNamesMatch && reservedNamesMatch[1]) {
       reservedNames = reservedNamesMatch[1].split(',').map(s => s.trim());
     }
+    const reservedSkillsMatch = String(session?.session_notes || "").match(/\[RESERVED_SKILLS:([^\]]*)\]/);
+    let reservedSkills = [];
+    if (reservedSkillsMatch && reservedSkillsMatch[1]) {
+      reservedSkills = reservedSkillsMatch[1].split(',').map(s => s.trim());
+    }
     const participants = session?.participants || [];
     const absentUserIds = new Set(participants.filter(p => p.status === 'absent').map(p => String(p.user?.id)));
 
@@ -1444,6 +1450,7 @@ async function fetchRoster(meetupId, dateStr) {
     const rows = [...memberRows, ...signupRows];
     rows.reservedCount = reservedCount;
     rows.reservedNames = reservedNames;
+    rows.reservedSkills = reservedSkills;
     rosterCache.set(key, rows);
     return rows;
   } catch (err) {
@@ -1936,14 +1943,29 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
       </div>`;
     };
     const reservedNames = rows?.reservedNames || [];
+    const reservedSkills = rows?.reservedSkills || [];
     let reservedRowHtml = "";
     if (reservedCount > 0) {
       const rHtmls = [];
       for (let i = 0; i < reservedCount; i++) {
         const customName = reservedNames[i] || "";
+        const customSkill = reservedSkills[i] || "";
         const displayName = customName
           ? `🔒 團主保留：${escapeHtml(customName)}`
           : `🔒 團主保留名額${reservedCount > 1 ? ` (${i + 1})` : ""}`;
+        let skillPillHtml = "";
+        if (customSkill) {
+          const sName = skillLabel(customSkill, false);
+          let sStyle = "background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;";
+          if (sName === "需教學") {
+            sStyle = "background: #fffbeb; color: #d97706; border: 1px solid #fde68a;";
+          } else if (sName === "一般") {
+            sStyle = "background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;";
+          } else if (sName === "進階") {
+            sStyle = "background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff;";
+          }
+          skillPillHtml = `<span class="pill" style="${sStyle}; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px;">${escapeHtml(sName)}</span>`;
+        }
         rHtmls.push(`
           <div class="person" style="background: #f5f3ff; border-color: #ddd6fe; margin-top: 4px;">
             <div class="person-main">
@@ -1951,6 +1973,7 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <span class="pill" style="background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px;">團主保留</span>
+              ${skillPillHtml}
             </div>
           </div>
         `);
@@ -5446,7 +5469,7 @@ async function loadMemberDashboard() {
           status: status,
           session_auto_cancelled: Boolean(isAutoCancel),
           auto_cancel_reason: isAutoCancel
-            ? String(s?.session_notes || "").replace(/\[FORCE_FULL\]\n?/g, "").replace(/\[RESERVED:\d+\]\n?/g, "").replace(/\[RESERVED_NAMES:[^\]]*\]\n?/g, "").trim()
+            ? String(s?.session_notes || "").replace(/\[FORCE_FULL\]\n?/g, "").replace(/\[RESERVED:\d+\]\n?/g, "").replace(/\[RESERVED_NAMES:[^\]]*\]\n?/g, "").replace(/\[RESERVED_SKILLS:[^\]]*\]\n?/g, "").trim()
             : "",
           is_member: true,
           people_count: 1,
@@ -5488,7 +5511,7 @@ async function loadMemberDashboard() {
             status: s.status,
             session_auto_cancelled: Boolean(isAutoCancel),
             auto_cancel_reason: isAutoCancel
-              ? String(s.session?.session_notes || "").replace(/\[FORCE_FULL\]\n?/g, "").replace(/\[RESERVED:\d+\]\n?/g, "").replace(/\[RESERVED_NAMES:[^\]]*\]\n?/g, "").trim()
+              ? String(s.session?.session_notes || "").replace(/\[FORCE_FULL\]\n?/g, "").replace(/\[RESERVED:\d+\]\n?/g, "").replace(/\[RESERVED_NAMES:[^\]]*\]\n?/g, "").replace(/\[RESERVED_SKILLS:[^\]]*\]\n?/g, "").trim()
               : "",
             is_member: memberMeetupIds.has(s.session?.meetup?.id),
             people_count: s.people_count || 1,

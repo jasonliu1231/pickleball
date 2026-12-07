@@ -18,7 +18,7 @@ export const viewport = {
 // 自動建置版本號（每次改版升級自動使瀏覽器載入最新腳本，杜絕快取錯誤）
 const BUILD_VERSION =
   process.env.NEXT_PUBLIC_APP_VERSION ||
-  (process.env.VERCEL_GIT_COMMIT_SHA ? process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 8) : "2.0.2");
+  (process.env.VERCEL_GIT_COMMIT_SHA ? process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 8) : "2.0.3");
 
 export default function RootLayout({ children }) {
   return (
