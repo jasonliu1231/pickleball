@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { generateRotationSchedule } from "@/lib/matchScheduler";
 
 function formatDateLabel(dateStr) {
   if (!dateStr) return "";
@@ -370,191 +371,39 @@ function RotationPlannerContent() {
   const [matchMinutes, setMatchMinutes] = useState(12);
   const [bufferMinutes, setBufferMinutes] = useState(10);
   const [playerNamesText, setPlayerNamesText] = useState("");
-  const [mode, setMode] = useState("fair"); // 'fair' (100%均等) or 'max' (時間極大化)
+  const [mode, setMode] = useState("casual"); // 'casual' (球敘模式) or 'dupr' (DUPR 全員互搭)
 
   const [scheduleData, setScheduleData] = useState(null);
   const [copied, setCopied] = useState(false);
 
-  // Generate schedule algorithm
-  const generateSchedule = () => {
-    const N = Math.max(5, Math.min(8, Number(playersCount) || 6));
-    const T = Math.max(10, Number(totalMinutes) || 120);
-    const M = Math.max(5, Number(matchMinutes) || 12);
-    const B = Math.max(0, Number(bufferMinutes) || 0);
-
-    const availableMin = Math.max(M, T - B);
-    const maxPossibleRounds = Math.floor(availableMin / M);
-
-    // Calculate cycle size C such that (4 * C) % N === 0
-    let C = 1;
-    for (let c = 1; c <= N; c++) {
-      if ((4 * c) % N === 0) {
-        C = c;
-        break;
-      }
-    }
-
-    let targetRounds = maxPossibleRounds;
-    if (mode === "fair") {
-      targetRounds = Math.max(C, Math.floor(maxPossibleRounds / C) * C);
-    }
-    if (targetRounds <= 0) targetRounds = 1;
-
-    // Player objects
-    const customNames = playerNamesText
-      .split(/[\n,，、\s]+/)
-      .map(s => s.trim())
-      .filter(Boolean);
-
-    const players = Array.from({ length: N }, (_, i) => {
-      const defaultName = `${i + 1}號`;
-      const name = customNames[i] ? `${customNames[i]}` : defaultName;
-      return { id: i + 1, name };
+  // Generate schedule algorithm (unified with organizer app)
+  const generateSchedule = useCallback((overrides = {}) => {
+    const res = generateRotationSchedule({
+      playersCount: overrides.playersCount ?? playersCount,
+      totalMinutes: overrides.totalMinutes ?? totalMinutes,
+      matchMinutes: overrides.matchMinutes ?? matchMinutes,
+      bufferMinutes: overrides.bufferMinutes ?? bufferMinutes,
+      playerNamesText: overrides.playerNamesText ?? playerNamesText,
+      mode: overrides.mode ?? mode,
     });
+    setScheduleData(res);
+  }, [playersCount, totalMinutes, matchMinutes, bufferMinutes, playerNamesText, mode]);
 
-    // Combinations of 4 players
-    const pairs = [];
-    for (let i = 0; i < N; i++) {
-      for (let j = i + 1; j < N; j++) {
-        pairs.push([players[i], players[j]]);
-      }
-    }
-
-    const allRounds = [];
-    for (let i = 0; i < pairs.length; i++) {
-      for (let j = i + 1; j < pairs.length; j++) {
-        const p1 = pairs[i];
-        const p2 = pairs[j];
-        const set4 = new Set([p1[0].id, p1[1].id, p2[0].id, p2[1].id]);
-        if (set4.size === 4) {
-          const rest = players.filter(x => !set4.has(x.id));
-          allRounds.push({ teamA: p1, teamB: p2, rest });
-        }
-      }
-    }
-
-    // Solve schedule using optimization
-    const solveRounds = () => {
-      let bestSched = null;
-      let bestPenalty = Infinity;
-
-      for (let trial = 0; trial < 1200; trial++) {
-        const sched = [];
-        const played = {};
-        const partner = {};
-        players.forEach(p => { played[p.id] = 0; });
-        let lastRest = [];
-        let ok = true;
-
-        for (let r = 0; r < targetRounds; r++) {
-          let candidates = allRounds.filter(rnd => {
-            const overlap = rnd.rest.filter(p => lastRest.includes(p.id)).length;
-            return overlap <= (N >= 8 ? 2 : (N === 7 ? 1 : 0));
-          });
-          if (candidates.length === 0) candidates = allRounds;
-
-          candidates.sort((a, b) => {
-            const aPlay = a.teamA.reduce((s, p) => s + played[p.id], 0) + a.teamB.reduce((s, p) => s + played[p.id], 0);
-            const bPlay = b.teamA.reduce((s, p) => s + played[p.id], 0) + b.teamB.reduce((s, p) => s + played[p.id], 0);
-            const kA1 = `${Math.min(a.teamA[0].id, a.teamA[1].id)}-${Math.max(a.teamA[0].id, a.teamA[1].id)}`;
-            const kA2 = `${Math.min(a.teamB[0].id, a.teamB[1].id)}-${Math.max(a.teamB[0].id, a.teamB[1].id)}`;
-            const aPartner = (partner[kA1] || 0) + (partner[kA2] || 0);
-
-            const kB1 = `${Math.min(b.teamA[0].id, b.teamA[1].id)}-${Math.max(b.teamA[0].id, b.teamA[1].id)}`;
-            const kB2 = `${Math.min(b.teamB[0].id, b.teamB[1].id)}-${Math.max(b.teamB[0].id, b.teamB[1].id)}`;
-            const bPartner = (partner[kB1] || 0) + (partner[kB2] || 0);
-
-            return (aPlay * 10 + aPartner * 20) - (bPlay * 10 + bPartner * 20) + (Math.random() - 0.5) * 6;
-          });
-
-          const chosen = candidates[0];
-          sched.push(chosen);
-          lastRest = chosen.rest.map(p => p.id);
-          chosen.teamA.forEach(p => { played[p.id]++; });
-          chosen.teamB.forEach(p => { played[p.id]++; });
-          const k1 = `${Math.min(chosen.teamA[0].id, chosen.teamA[1].id)}-${Math.max(chosen.teamA[0].id, chosen.teamA[1].id)}`;
-          const k2 = `${Math.min(chosen.teamB[0].id, chosen.teamB[1].id)}-${Math.max(chosen.teamB[0].id, chosen.teamB[1].id)}`;
-          partner[k1] = (partner[k1] || 0) + 1;
-          partner[k2] = (partner[k2] || 0) + 1;
-        }
-
-        const counts = Object.values(played);
-        const maxP = Math.max(...counts);
-        const minP = Math.min(...counts);
-        const partnerRepeats = Object.values(partner).filter(c => c > 1).reduce((s, c) => s + (c - 1) * 2000, 0);
-        const penalty = (maxP - minP) * 10000 + partnerRepeats;
-
-        if (penalty < bestPenalty) {
-          bestPenalty = penalty;
-          bestSched = sched;
-          if (maxP - minP <= (mode === "fair" ? 0 : 1) && (N < 7 || partnerRepeats === 0)) break;
-        }
-      }
-
-      return bestSched;
-    };
-
-    const finalRounds = solveRounds();
-
-    // Stats calculations
-    const stats = {};
-    players.forEach(p => {
-      stats[p.id] = { ...p, playedCount: 0, restCount: 0 };
-    });
-
-    let currentMin = B;
-    const formattedRounds = finalRounds.map((rnd, idx) => {
-      const startM = currentMin;
-      const endM = currentMin + M;
-      currentMin = endM;
-
-      rnd.teamA.forEach(p => { stats[p.id].playedCount++; });
-      rnd.teamB.forEach(p => { stats[p.id].playedCount++; });
-      rnd.rest.forEach(p => { stats[p.id].restCount++; });
-
-      return {
-        roundNum: idx + 1,
-        timeRange: `${startM}分 ~ ${endM}分`,
-        teamA: rnd.teamA.map(p => p.name).join(" + "),
-        teamB: rnd.teamB.map(p => p.name).join(" + "),
-        resting: rnd.rest.map(p => p.name).join("、 ") || "無"
-      };
-    });
-
-    const playerList = players.map(p => stats[p.id]);
-    const minPlayed = Math.min(...playerList.map(p => p.playedCount));
-    const maxPlayed = Math.max(...playerList.map(p => p.playedCount));
-    const isTotallyEqual = minPlayed === maxPlayed;
-
-    setScheduleData({
-      playersCount: N,
-      totalMinutes: T,
-      matchMinutes: M,
-      bufferMinutes: B,
-      totalRounds: targetRounds,
-      actualUsedMinutes: B + targetRounds * M,
-      isTotallyEqual,
-      minPlayed,
-      maxPlayed,
-      playerList,
-      rounds: formattedRounds
-    });
-  };
-
-  // Generate on initial load
+  // Auto-generate on initial load and when mode or playersCount changes
   useEffect(() => {
     generateSchedule();
-  }, []);
+  }, [mode, playersCount]);
 
   // Copy plain text schedule to clipboard
   const handleCopyText = () => {
     if (!scheduleData) return;
-    let txt = `🏓 匹克球單場對戰輪替表\n`;
-    txt += `⏱️ 總時間：${scheduleData.totalMinutes} 分鐘 ｜ 單場：${scheduleData.matchMinutes} 分鐘 ｜ 共 ${scheduleData.totalRounds} 輪\n`;
+    const modeLabel = scheduleData.mode === "dupr" ? "🏆 DUPR 全員互搭" : "🍀 球敘均等輪替";
+    let txt = `🏓 匹克球單場對戰輪替表（${modeLabel}）\n`;
+    txt += `⏱️ 預計用時：${scheduleData.actualUsedMinutes} 分鐘 ｜ 單場：${scheduleData.matchMinutes} 分鐘 ｜ 共 ${scheduleData.totalRounds} 輪\n`;
     txt += `👥 人數：${scheduleData.playersCount} 人 ｜ 每人出賽：${scheduleData.isTotallyEqual ? `${scheduleData.minPlayed} 場` : `${scheduleData.minPlayed}～${scheduleData.maxPlayed} 場`}\n`;
     txt += `----------------------------------------\n`;
     scheduleData.rounds.forEach(r => {
-      txt += `第 ${r.roundNum} 輪：${r.teamA}  vs  ${r.teamB}\n`;
+      txt += `第 ${r.roundNum} 輪：${r.teamA}  vs  ${r.teamB}${r.resting && r.resting !== "無" ? `（休：${r.resting}）` : ""}\n`;
     });
     txt += `----------------------------------------\n`;
     txt += `匹克球同樂會・賽程排班產生器`;
@@ -587,7 +436,7 @@ function RotationPlannerContent() {
               <span className="label-badge">{playersCount} 人</span>
             </label>
             <div className="quick-tags">
-              {[5, 6, 7, 8].map(n => (
+              {[4, 5, 6, 7, 8, 9].map(n => (
                 <button
                   key={n}
                   type="button"
@@ -600,11 +449,11 @@ function RotationPlannerContent() {
             </div>
             <input
               type="number"
-              min="5"
-              max="8"
+              min="4"
+              max="12"
               className="number-input"
               value={playersCount}
-              onChange={e => setPlayersCount(Math.max(5, Math.min(8, Number(e.target.value))))}
+              onChange={e => setPlayersCount(Math.max(4, Math.min(12, Number(e.target.value) || 4)))}
             />
           </div>
 
@@ -709,32 +558,32 @@ function RotationPlannerContent() {
           </div>
 
           <div className="input-group" style={{ flex: 1 }}>
-            <label className="input-label">🎯 排序模式</label>
+            <label className="input-label">🎯 排序模式（與團主端一致）</label>
             <div className="mode-select-group">
-              <label className={`mode-card ${mode === "fair" ? "active" : ""}`}>
+              <label className={`mode-card ${mode === "casual" ? "active" : ""}`}>
                 <input
                   type="radio"
                   name="scheduleMode"
-                  value="fair"
-                  checked={mode === "fair"}
-                  onChange={() => setMode("fair")}
+                  value="casual"
+                  checked={mode === "casual"}
+                  onChange={() => setMode("casual")}
                 />
                 <div>
-                  <div className="mode-title">100% 絕對公平循環</div>
-                  <div className="mode-desc">保證全員出賽場次零差距完全相同</div>
+                  <div className="mode-title">🍀 球敘模式</div>
+                  <div className="mode-desc">依活動時長對齊公平循環，每人場次完全均等、混打不鎖死</div>
                 </div>
               </label>
-              <label className={`mode-card ${mode === "max" ? "active" : ""}`}>
+              <label className={`mode-card ${mode === "dupr" ? "active" : ""}`}>
                 <input
                   type="radio"
                   name="scheduleMode"
-                  value="max"
-                  checked={mode === "max"}
-                  onChange={() => setMode("max")}
+                  value="dupr"
+                  checked={mode === "dupr"}
+                  onChange={() => setMode("dupr")}
                 />
                 <div>
-                  <div className="mode-title">時間極大化</div>
-                  <div className="mode-desc">盡可能排滿總分鐘數，場次差距 ≤ 1</div>
+                  <div className="mode-title">🏆 DUPR 模式</div>
+                  <div className="mode-desc">全員循環互搭（4–9 人每人與所有球友皆配對 1 次），公平評級</div>
                 </div>
               </label>
             </div>
@@ -788,9 +637,11 @@ function RotationPlannerContent() {
             </div>
           </div>
           <div className="metric-item">
-            <div className="metric-label">活動總耗時</div>
+            <div className="metric-label">預估活動總耗時</div>
             <div className="metric-value">
-              {scheduleData.actualUsedMinutes} / {scheduleData.totalMinutes} <span className="unit">分鐘</span>
+              {scheduleData.mode === "dupr"
+                ? <>{scheduleData.actualUsedMinutes} <span className="unit">分鐘</span></>
+                : <>{scheduleData.actualUsedMinutes} / {scheduleData.totalMinutes} <span className="unit">分鐘</span></>}
             </div>
           </div>
         </div>
@@ -803,7 +654,9 @@ function RotationPlannerContent() {
           <div className="print-header">
             <div className="print-title-row">
               <h2 className="print-title">🏓 匹克球單場對戰輪替紀錄表</h2>
-              <div className="print-badge">{scheduleData.playersCount} 人制專用</div>
+              <div className="print-badge">
+                {scheduleData.playersCount} 人制・{scheduleData.mode === "dupr" ? "DUPR 全員互搭" : "球敘輪替"}
+              </div>
             </div>
             <div className="print-meta-grid">
               <span><strong>活動日期：</strong>______年____月____日</span>
