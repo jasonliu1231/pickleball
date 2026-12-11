@@ -207,7 +207,7 @@ export default function Page() {
                 <option value="normal">熟手 (2.5 - 2.75)</option>
                 <option value="intermediate">中階 (2.75 - 3.0)</option>
                 <option value="advanced">進階 (3.0 - 3.5)</option>
-                <option value="pro">高階 (3.5 以上)</option>
+                <option value="pro">競技 (3.5 以上)</option>
               </select>
               <span className="muted" style={{ fontSize: "13px" }}>讓發起人更好安排分組與實力平衡。</span>
             </label>

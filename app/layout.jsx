@@ -150,7 +150,7 @@ export default function RootLayout({ children }) {
                     <option value="normal">熟手 (2.5 - 2.75)</option>
                     <option value="intermediate">中階 (2.75 - 3.0)</option>
                     <option value="advanced">進階 (3.0 - 3.5)</option>
-                    <option value="pro">高階 (3.5 以上)</option>
+                    <option value="pro">競技 (3.5 以上)</option>
                   </select>
                 </label>
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "8px" }}>

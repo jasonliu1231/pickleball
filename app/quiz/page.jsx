@@ -111,7 +111,7 @@ function getLevelResult(avgScore) {
   } else {
     return {
       range: "3.5+",
-      title: "高階｜落在 3.5+ 區間",
+      title: "競技｜落在 3.5+ 區間",
       color: "#e11d48",
       bg: "#fff1f2",
       border: "#fecdd3",

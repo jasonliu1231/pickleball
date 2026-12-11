@@ -140,7 +140,7 @@ export default function MemberPage() {
                       <button type="button" className="skill-chip-btn" data-value="normal">熟手 (2.5-2.75)</button>
                       <button type="button" className="skill-chip-btn" data-value="intermediate">中階 (2.75-3.0)</button>
                       <button type="button" className="skill-chip-btn" data-value="advanced">進階 (3.0-3.5)</button>
-                      <button type="button" className="skill-chip-btn" data-value="pro">高階 (3.5+)</button>
+                      <button type="button" className="skill-chip-btn" data-value="pro">競技 (3.5+)</button>
                     </div>
                   </div>
                   <div className="modern-input-group" style={{ gridColumn: "1 / -1", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "12px" }}>

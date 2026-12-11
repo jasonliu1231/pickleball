@@ -339,8 +339,8 @@ const skillLabels = {
   intermediate: "中階",
   advanced: "進階",
   "3.5": "進階",
-  pro: "高階",
-  "4.0": "高階"
+  pro: "競技",
+  "4.0": "競技"
 };
 function skillLabel(value, isBeginner) {
   return skillLabels[value] || (isBeginner ? "初階" : "熟手");
@@ -1941,7 +1941,7 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
         skillBadgeStyle = "background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;";
       } else if (skillName === "進階") {
         skillBadgeStyle = "background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff;";
-      } else if (skillName === "高階") {
+      } else if (skillName === "競技") {
         skillBadgeStyle = "background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3;";
       }
 
@@ -1984,7 +1984,7 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
             sStyle = "background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;";
           } else if (sName === "進階") {
             sStyle = "background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff;";
-          } else if (sName === "高階") {
+          } else if (sName === "競技") {
             sStyle = "background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3;";
           }
           skillPillHtml = `<span class="pill" style="${sStyle}; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px;">${escapeHtml(sName)}</span>`;
