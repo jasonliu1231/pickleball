@@ -136,9 +136,11 @@ export default function MemberPage() {
                     <input type="hidden" id="profileSkillLevel" defaultValue="beginner" />
                     <div className="skill-chips-row" id="skillChipsRow">
                       <button type="button" className="skill-chip-btn" data-value="first_time">需教學 (&lt;2.0)</button>
-                      <button type="button" className="skill-chip-btn active" data-value="beginner">初學 (2.0-2.5)</button>
-                      <button type="button" className="skill-chip-btn" data-value="normal">一般 (2.5-3.0)</button>
-                      <button type="button" className="skill-chip-btn" data-value="advanced">進階 (3.0+)</button>
+                      <button type="button" className="skill-chip-btn active" data-value="beginner">初階 (2.0-2.5)</button>
+                      <button type="button" className="skill-chip-btn" data-value="normal">熟手 (2.5-2.75)</button>
+                      <button type="button" className="skill-chip-btn" data-value="intermediate">中階 (2.75-3.0)</button>
+                      <button type="button" className="skill-chip-btn" data-value="advanced">進階 (3.0-3.5)</button>
+                      <button type="button" className="skill-chip-btn" data-value="pro">高階 (3.5+)</button>
                     </div>
                   </div>
                   <div className="modern-input-group" style={{ gridColumn: "1 / -1", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "12px" }}>

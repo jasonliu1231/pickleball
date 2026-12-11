@@ -71,42 +71,50 @@ function getLevelResult(avgScore) {
   if (avg < 2.0) {
     return {
       range: "1.0 - 2.0",
-      title: "落在 1.0 - 2.0 區間",
-      color: "#059669",
-      bg: "#ecfdf5",
-      border: "#a7f3d0",
+      title: "需教學｜落在 1.0 - 2.0 區間",
+      color: "#d97706",
+      bg: "#fffbeb",
+      border: "#fde68a",
     };
   } else if (avg < 2.5) {
     return {
       range: "2.0 - 2.5",
-      title: "落在 2.0 - 2.5 區間",
-      color: "#0284c7",
-      bg: "#f0f9ff",
-      border: "#bae6fd",
+      title: "初階｜落在 2.0 - 2.5 區間",
+      color: "#059669",
+      bg: "#ecfdf5",
+      border: "#a7f3d0",
     };
-  } else if (avg < 3.0) {
+  } else if (avg < 2.75) {
     return {
-      range: "2.5 - 3.0",
-      title: "落在 2.5 - 3.0 區間",
-      color: "#16a34a",
-      bg: "#f0fdf4",
-      border: "#bbf7d0",
-    };
-  } else if (avg < 3.5) {
-    return {
-      range: "3.0 - 3.5",
-      title: "落在 3.0 - 3.5 區間",
+      range: "2.5 - 2.75",
+      title: "熟手｜落在 2.5 - 2.75 區間",
       color: "#2563eb",
       bg: "#eff6ff",
       border: "#bfdbfe",
     };
+  } else if (avg < 3.0) {
+    return {
+      range: "2.75 - 3.0",
+      title: "中階｜落在 2.75 - 3.0 區間",
+      color: "#4f46e5",
+      bg: "#eef2ff",
+      border: "#c7d2fe",
+    };
+  } else if (avg < 3.5) {
+    return {
+      range: "3.0 - 3.5",
+      title: "進階｜落在 3.0 - 3.5 區間",
+      color: "#7c3aed",
+      bg: "#faf5ff",
+      border: "#e9d5ff",
+    };
   } else {
     return {
       range: "3.5+",
-      title: "落在 3.5+ 區間",
-      color: "#7c3aed",
-      bg: "#f5f3ff",
-      border: "#ddd6fe",
+      title: "高階｜落在 3.5+ 區間",
+      color: "#e11d48",
+      bg: "#fff1f2",
+      border: "#fecdd3",
     };
   }
 }

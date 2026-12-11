@@ -146,9 +146,11 @@ export default function RootLayout({ children }) {
                 <label>球技程度
                   <select id="bindSkillLevel" defaultValue="beginner">
                     <option value="first_time">需教學 (2.0 以下)</option>
-                    <option value="beginner">初學 (2.0 - 2.5)</option>
-                    <option value="normal">一般 (2.5 - 3.0)</option>
-                    <option value="advanced">進階 (3.0 以上)</option>
+                    <option value="beginner">初階 (2.0 - 2.5)</option>
+                    <option value="normal">熟手 (2.5 - 2.75)</option>
+                    <option value="intermediate">中階 (2.75 - 3.0)</option>
+                    <option value="advanced">進階 (3.0 - 3.5)</option>
+                    <option value="pro">高階 (3.5 以上)</option>
                   </select>
                 </label>
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "8px" }}>

@@ -331,15 +331,19 @@ let selectedCity = "all";
 const skillLabels = {
   first_time: "需教學",
   "2.0": "需教學",
-  beginner: "初學",
-  "2.5": "初學",
-  normal: "一般",
-  "3.0": "一般",
+  beginner: "初階",
+  "2.5": "初階",
+  normal: "熟手",
+  "2.75": "熟手",
+  "3.0": "熟手",
+  intermediate: "中階",
   advanced: "進階",
-  "3.5": "進階"
+  "3.5": "進階",
+  pro: "高階",
+  "4.0": "高階"
 };
 function skillLabel(value, isBeginner) {
-  return skillLabels[value] || (isBeginner ? "初學" : "一般");
+  return skillLabels[value] || (isBeginner ? "初階" : "熟手");
 }
 function isBeginnerSkill(value) {
   return value === "first_time" || value === "beginner" || value === "2.0" || value === "2.5";
@@ -347,10 +351,21 @@ function isBeginnerSkill(value) {
 function mapSkillToSelect(level) {
   if (!level) return "beginner";
   const s = String(level).trim().toLowerCase();
-  if (s === "first_time" || s === "2.0" || parseFloat(s) <= 2.0) return "first_time";
-  if (s === "beginner" || s === "2.5" || (parseFloat(s) > 2.0 && parseFloat(s) <= 2.5)) return "beginner";
-  if (s === "normal" || s === "3.0" || (parseFloat(s) > 2.5 && parseFloat(s) <= 3.0)) return "normal";
-  if (s === "advanced" || s === "3.5" || parseFloat(s) > 3.0) return "advanced";
+  if (s === "first_time" || s === "2.0") return "first_time";
+  if (s === "beginner" || s === "2.5") return "beginner";
+  if (s === "normal" || s === "2.75" || s === "3.0") return "normal";
+  if (s === "intermediate") return "intermediate";
+  if (s === "advanced" || s === "3.5") return "advanced";
+  if (s === "pro" || s === "4.0") return "pro";
+  const num = parseFloat(s);
+  if (!Number.isNaN(num)) {
+    if (num <= 2.0) return "first_time";
+    if (num <= 2.5) return "beginner";
+    if (num <= 2.75) return "normal";
+    if (num < 3.0) return "intermediate";
+    if (num <= 3.5) return "advanced";
+    return "pro";
+  }
   return "beginner";
 }
 
@@ -1915,15 +1930,19 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
     const renderPerson = (r, idx) => {
       const countSuffix = (r.people_count > 1) ? ` (+${r.people_count - 1}人)` : '';
       const skillName = skillLabel(r.skill_level, r.is_beginner);
-      let skillBadgeStyle = "background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;"; // default 初學
-      if (skillName === "初學") {
+      let skillBadgeStyle = "background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;"; // default 初階
+      if (skillName === "初階") {
         skillBadgeStyle = "background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;";
       } else if (skillName === "需教學") {
         skillBadgeStyle = "background: #fffbeb; color: #d97706; border: 1px solid #fde68a;";
-      } else if (skillName === "一般") {
+      } else if (skillName === "熟手") {
         skillBadgeStyle = "background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;";
+      } else if (skillName === "中階") {
+        skillBadgeStyle = "background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;";
       } else if (skillName === "進階") {
         skillBadgeStyle = "background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff;";
+      } else if (skillName === "高階") {
+        skillBadgeStyle = "background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3;";
       }
 
       const hasDupr = r.rating && !isNaN(Number(r.rating)) && Number(r.rating) > 0 && Number(r.rating) <= 10;
@@ -1959,10 +1978,14 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
           let sStyle = "background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;";
           if (sName === "需教學") {
             sStyle = "background: #fffbeb; color: #d97706; border: 1px solid #fde68a;";
-          } else if (sName === "一般") {
+          } else if (sName === "熟手") {
             sStyle = "background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;";
+          } else if (sName === "中階") {
+            sStyle = "background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;";
           } else if (sName === "進階") {
             sStyle = "background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff;";
+          } else if (sName === "高階") {
+            sStyle = "background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3;";
           }
           skillPillHtml = `<span class="pill" style="${sStyle}; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px;">${escapeHtml(sName)}</span>`;
         }
@@ -5242,8 +5265,9 @@ async function loadMemberDashboard() {
   let userSkill = currentSystemMember.skill_level || "beginner";
   if (userSkill === "2.0") userSkill = "first_time";
   else if (userSkill === "2.5") userSkill = "beginner";
-  else if (userSkill === "3.0") userSkill = "normal";
+  else if (userSkill === "2.75" || userSkill === "3.0") userSkill = "normal";
   else if (userSkill === "3.5") userSkill = "advanced";
+  else if (userSkill === "4.0") userSkill = "pro";
   if ($("profileSkillLevel")) $("profileSkillLevel").value = userSkill;
   document.querySelectorAll("#skillChipsRow .skill-chip-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.value === userSkill);
