@@ -147,8 +147,8 @@ export default function RootLayout({ children }) {
                   <select id="bindSkillLevel" defaultValue="beginner">
                     <option value="first_time">需教學 (2.0 以下)</option>
                     <option value="beginner">初階 (2.0 - 2.5)</option>
-                    <option value="normal">熟手 (2.5 - 2.75)</option>
-                    <option value="intermediate">中階 (2.75 - 3.0)</option>
+                    <option value="normal">中階 (2.5 - 2.75)</option>
+                    <option value="intermediate">中階+ (2.75 - 3.0)</option>
                     <option value="advanced">進階 (3.0 - 3.5)</option>
                     <option value="pro">競技 (3.5 以上)</option>
                   </select>

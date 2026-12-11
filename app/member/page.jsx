@@ -137,8 +137,8 @@ export default function MemberPage() {
                     <div className="skill-chips-row" id="skillChipsRow">
                       <button type="button" className="skill-chip-btn" data-value="first_time">需教學 (&lt;2.0)</button>
                       <button type="button" className="skill-chip-btn active" data-value="beginner">初階 (2.0-2.5)</button>
-                      <button type="button" className="skill-chip-btn" data-value="normal">熟手 (2.5-2.75)</button>
-                      <button type="button" className="skill-chip-btn" data-value="intermediate">中階 (2.75-3.0)</button>
+                      <button type="button" className="skill-chip-btn" data-value="normal">中階 (2.5-2.75)</button>
+                      <button type="button" className="skill-chip-btn" data-value="intermediate">中階+ (2.75-3.0)</button>
                       <button type="button" className="skill-chip-btn" data-value="advanced">進階 (3.0-3.5)</button>
                       <button type="button" className="skill-chip-btn" data-value="pro">競技 (3.5+)</button>
                     </div>

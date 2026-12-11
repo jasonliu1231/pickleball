@@ -329,21 +329,21 @@ const taiwanCities = [
 ];
 let selectedCity = "all";
 const skillLabels = {
-  first_time: "需教學",
-  "2.0": "需教學",
-  beginner: "初階",
-  "2.5": "初階",
-  normal: "熟手",
-  "2.75": "熟手",
-  "3.0": "熟手",
-  intermediate: "中階",
-  advanced: "進階",
-  "3.5": "進階",
-  pro: "競技",
-  "4.0": "競技"
+  first_time: "需教學 <2.0",
+  "2.0": "需教學 <2.0",
+  beginner: "初階 2.0",
+  "2.5": "初階 2.0",
+  normal: "中階 2.5",
+  "2.75": "中階 2.5",
+  "3.0": "中階 2.5",
+  intermediate: "中階+ 2.75",
+  advanced: "進階 3.0",
+  "3.5": "進階 3.0",
+  pro: "競技 3.5+",
+  "4.0": "競技 3.5+"
 };
 function skillLabel(value, isBeginner) {
-  return skillLabels[value] || (isBeginner ? "初階" : "熟手");
+  return skillLabels[value] || (isBeginner ? "初階 2.0" : "中階 2.5");
 }
 function isBeginnerSkill(value) {
   return value === "first_time" || value === "beginner" || value === "2.0" || value === "2.5";
@@ -1931,17 +1931,17 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
       const countSuffix = (r.people_count > 1) ? ` (+${r.people_count - 1}人)` : '';
       const skillName = skillLabel(r.skill_level, r.is_beginner);
       let skillBadgeStyle = "background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;"; // default 初階
-      if (skillName === "初階") {
+      if (skillName.startsWith("初階")) {
         skillBadgeStyle = "background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;";
-      } else if (skillName === "需教學") {
+      } else if (skillName.startsWith("需教學")) {
         skillBadgeStyle = "background: #fffbeb; color: #d97706; border: 1px solid #fde68a;";
-      } else if (skillName === "熟手") {
-        skillBadgeStyle = "background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;";
-      } else if (skillName === "中階") {
+      } else if (skillName.startsWith("中階+")) {
         skillBadgeStyle = "background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;";
-      } else if (skillName === "進階") {
+      } else if (skillName.startsWith("中階")) {
+        skillBadgeStyle = "background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;";
+      } else if (skillName.startsWith("進階")) {
         skillBadgeStyle = "background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff;";
-      } else if (skillName === "競技") {
+      } else if (skillName.startsWith("競技")) {
         skillBadgeStyle = "background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3;";
       }
 
@@ -1976,15 +1976,15 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
         if (customSkill) {
           const sName = skillLabel(customSkill, false);
           let sStyle = "background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;";
-          if (sName === "需教學") {
+          if (sName.startsWith("需教學")) {
             sStyle = "background: #fffbeb; color: #d97706; border: 1px solid #fde68a;";
-          } else if (sName === "熟手") {
-            sStyle = "background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;";
-          } else if (sName === "中階") {
+          } else if (sName.startsWith("中階+")) {
             sStyle = "background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;";
-          } else if (sName === "進階") {
+          } else if (sName.startsWith("中階")) {
+            sStyle = "background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;";
+          } else if (sName.startsWith("進階")) {
             sStyle = "background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff;";
-          } else if (sName === "競技") {
+          } else if (sName.startsWith("競技")) {
             sStyle = "background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3;";
           }
           skillPillHtml = `<span class="pill" style="${sStyle}; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px;">${escapeHtml(sName)}</span>`;

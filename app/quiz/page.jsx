@@ -87,7 +87,7 @@ function getLevelResult(avgScore) {
   } else if (avg < 2.75) {
     return {
       range: "2.5 - 2.75",
-      title: "熟手｜落在 2.5 - 2.75 區間",
+      title: "中階｜落在 2.5 - 2.75 區間",
       color: "#2563eb",
       bg: "#eff6ff",
       border: "#bfdbfe",
@@ -95,7 +95,7 @@ function getLevelResult(avgScore) {
   } else if (avg < 3.0) {
     return {
       range: "2.75 - 3.0",
-      title: "中階｜落在 2.75 - 3.0 區間",
+      title: "中階+｜落在 2.75 - 3.0 區間",
       color: "#4f46e5",
       bg: "#eef2ff",
       border: "#c7d2fe",
