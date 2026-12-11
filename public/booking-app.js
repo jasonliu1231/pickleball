@@ -1994,10 +1994,7 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
             <div class="person-main">
               <div class="person-name" style="color: #5b21b6; font-weight: 800;">${displayName}</div>
             </div>
-            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-              <span class="pill" style="background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px;">團主保留</span>
-              ${skillPillHtml}
-            </div>
+            ${skillPillHtml ? `<div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">${skillPillHtml}</div>` : ""}
           </div>
         `);
       }
