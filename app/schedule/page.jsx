@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState, useCallback, Suspense } from "react";
+import React, { useEffect, useState, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { generateRotationSchedule } from "@/lib/matchScheduler";
+import { generateRotationSchedule, hasValidRoundScore, computeScheduleStats } from "@/lib/matchScheduler";
 
 function formatDateLabel(dateStr) {
   if (!dateStr) return "";
@@ -126,6 +126,10 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
   const courts = schedule?.courts || [];
   const currentCourt =
     courts.find((c) => Number(c.courtNumber) === Number(activeCourt)) || courts[0];
+  const courtStats = useMemo(
+    () => computeScheduleStats(currentCourt ? [currentCourt] : []),
+    [currentCourt]
+  );
 
   return (
     <div
@@ -240,20 +244,33 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
           ) : (
             currentCourt.rounds.map((round, idx) => {
               const isCompleted = Boolean(round.completed);
+              const scored = hasValidRoundScore(round);
+              const sA = scored ? Number(round.scoreA) : null;
+              const sB = scored ? Number(round.scoreB) : null;
+              const aWon = scored && sA > sB;
+              const bWon = scored && sB > sA;
+              const strikeOnly = isCompleted && !scored;
 
               const pA1 = round.teamA?.[0]?.nickname || round.teamA?.[0]?.name || "—";
               const pA2 = round.teamA?.[1]?.nickname || round.teamA?.[1]?.name || "";
               const pB1 = round.teamB?.[0]?.nickname || round.teamB?.[0]?.name || "—";
               const pB2 = round.teamB?.[1]?.nickname || round.teamB?.[1]?.name || "";
 
-              const textStyle = {
+              const baseTextStyle = {
                 fontSize: "16px",
                 fontWeight: 800,
                 lineHeight: "1.45",
-                color: isCompleted ? "#94a3b8" : "#0f172a",
-                textDecoration: isCompleted ? "line-through" : "none",
+                color: strikeOnly ? "#94a3b8" : "#0f172a",
+                textDecoration: strikeOnly ? "line-through" : "none",
                 wordBreak: "break-word",
               };
+
+              const teamATextStyle = aWon
+                ? { ...baseTextStyle, color: "#15803d", fontWeight: 900 }
+                : baseTextStyle;
+              const teamBTextStyle = bWon
+                ? { ...baseTextStyle, color: "#15803d", fontWeight: 900 }
+                : baseTextStyle;
 
               return (
                 <div
@@ -265,7 +282,7 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
                     padding: "14px 4px",
                     borderBottom:
                       idx < currentCourt.rounds.length - 1 ? "1px dashed #cbd5e1" : "none",
-                    opacity: isCompleted ? 0.5 : 1,
+                    opacity: strikeOnly ? 0.5 : 1,
                     transition: "opacity 0.15s ease",
                   }}
                 >
@@ -293,23 +310,44 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
                         gap: "2px",
                       }}
                     >
-                      <div style={textStyle}>{pA1}</div>
-                      {pA2 ? <div style={textStyle}>{pA2}</div> : null}
+                      <div style={teamATextStyle}>{pA1}</div>
+                      {pA2 ? <div style={teamATextStyle}>{pA2}</div> : null}
                     </div>
 
-                    {/* 中間 VS */}
-                    <div
-                      style={{
-                        fontSize: "13px",
-                        fontWeight: 900,
-                        color: isCompleted ? "#cbd5e1" : "#64748b",
-                        textDecoration: isCompleted ? "line-through" : "none",
-                        padding: "0 8px",
-                        flexShrink: 0,
-                      }}
-                    >
-                      VS
-                    </div>
+                    {/* 中間 VS 或比分 */}
+                    {scored ? (
+                      <div
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          padding: "4px 10px",
+                          borderRadius: "10px",
+                          background: "#f1f5f9",
+                          fontSize: "16px",
+                          fontWeight: 900,
+                          color: "#0f172a",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <span style={{ color: aWon ? "#15803d" : "#0f172a" }}>{sA}</span>
+                        <span style={{ color: "#94a3b8", fontSize: "14px" }}>:</span>
+                        <span style={{ color: bWon ? "#15803d" : "#0f172a" }}>{sB}</span>
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          fontSize: "13px",
+                          fontWeight: 900,
+                          color: strikeOnly ? "#cbd5e1" : "#64748b",
+                          textDecoration: strikeOnly ? "line-through" : "none",
+                          padding: "0 8px",
+                          flexShrink: 0,
+                        }}
+                      >
+                        VS
+                      </div>
+                    )}
 
                     {/* 右隊 (C / D) */}
                     <div
@@ -322,8 +360,8 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
                         gap: "2px",
                       }}
                     >
-                      <div style={textStyle}>{pB1}</div>
-                      {pB2 ? <div style={textStyle}>{pB2}</div> : null}
+                      <div style={teamBTextStyle}>{pB1}</div>
+                      {pB2 ? <div style={teamBTextStyle}>{pB2}</div> : null}
                     </div>
                   </div>
 
@@ -357,6 +395,82 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
             })
           )}
         </div>
+
+        {/* 唯讀戰績統計表（團主計分後自動顯示） */}
+        {courtStats.scoredRounds > 0 && courtStats.standings.length > 0 && (
+          <div
+            style={{
+              padding: "16px",
+              borderTop: "1px solid #e2e8f0",
+              background: "#f8fafc",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "10px",
+              }}
+            >
+              <span style={{ fontSize: "15px", fontWeight: 900, color: "#0f172a" }}>
+                📊 戰績統計
+              </span>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>
+                已計分 {courtStats.scoredRounds} / {courtStats.totalRounds} 輪
+              </span>
+            </div>
+
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: "12px",
+                border: "1px solid #e2e8f0",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 56px 56px 72px",
+                  padding: "8px 12px",
+                  background: "#f1f5f9",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  color: "#475569",
+                  textAlign: "center",
+                }}
+              >
+                <div style={{ textAlign: "left" }}>球員</div>
+                <div>勝場數</div>
+                <div>敗場數</div>
+                <div>得分總計</div>
+              </div>
+              {courtStats.standings.map((row, idx) => (
+                <div
+                  key={row.key}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 56px 56px 72px",
+                    padding: "10px 12px",
+                    borderTop: "1px solid #f1f5f9",
+                    fontSize: "14px",
+                    fontWeight: 800,
+                    alignItems: "center",
+                    textAlign: "center",
+                  }}
+                >
+                  <div style={{ textAlign: "left", color: "#0f172a", wordBreak: "break-word" }}>
+                    {idx + 1}. {row.nickname}
+                  </div>
+                  <div style={{ color: row.wins > 0 ? "#15803d" : "#0f172a" }}>{row.wins}</div>
+                  <div style={{ color: row.losses > 0 ? "#dc2626" : "#0f172a" }}>{row.losses}</div>
+                  <div style={{ color: "#2563eb" }}>{row.totalPoints}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
