@@ -1223,7 +1223,7 @@ async function loadMeetupsByDate(dateStr, forceRefresh = false) {
         const rawCap = Number(s.capacity_override ?? m.capacity ?? 0);
         const reservedMatch = String(s.session_notes || "").match(/\[RESERVED:(\d+)\]/);
         const reservedCount = reservedMatch ? Math.max(0, parseInt(reservedMatch[1], 10) || 0) : 0;
-        const cap = rawCap > 0 ? Math.max(0, rawCap - reservedCount) : 0;
+        const cap = rawCap;
         const mId = String(s.meetup_id || m.id);
         const subs = subsByMeetup.get(mId) || [];
         const absentUserIds = new Set((s.participants || []).filter(p => p.status === 'absent').map(p => String(p.user_id)));
@@ -1244,7 +1244,7 @@ async function loadMeetupsByDate(dateStr, forceRefresh = false) {
           }
         });
         const signupConfirmed = nonMemberConfirmedCount;
-        const realConfirmed = memberCount + signupConfirmed;
+        const realConfirmed = memberCount + signupConfirmed + reservedCount;
         const hasGuestFeeOverride = s.guest_fee_override !== null && s.guest_fee_override !== undefined && String(s.guest_fee_override).trim() !== "";
         const effectiveGuestFee = hasGuestFeeOverride ? String(s.guest_fee_override).trim() : m.guest_fee;
         const hasMemberFeeOverride = s.member_fee_override !== null && s.member_fee_override !== undefined && String(s.member_fee_override).trim() !== "";
@@ -2000,11 +2000,13 @@ async function renderRosterIntoElement(el, meetupId, dateStr) {
       }
       reservedRowHtml = rHtmls.join("");
     }
+    const confirmedPeople = confirmedRows.reduce((sum, r) => sum + Number(r.people_count || 1), 0);
+    const totalConfirmedPeople = confirmedPeople + reservedCount;
     const confirmedListHtml = (confirmedRows.length || reservedCount > 0)
       ? `${confirmedRows.map(renderPerson).join("")}${reservedRowHtml}`
       : `<p class="muted">目前尚無正取。</p>`;
     el.innerHTML = `
-      <strong>正取名單 (${confirmedRows.length}${reservedCount > 0 ? `，另團主保留 ${reservedCount} 位` : ""})</strong>
+      <strong>正取名單 (${totalConfirmedPeople} 人${reservedCount > 0 ? `，含保留 ${reservedCount} 位` : ""})</strong>
       <div class="roster-list">${confirmedListHtml}</div>
       <strong style="display:block;margin-top:12px;">備取名單 (${waitlistRows.length})</strong>
       <div class="roster-list">${waitlistRows.length ? waitlistRows.map(renderPerson).join("") : `<p class="muted">目前尚無備取。</p>`}</div>`;
