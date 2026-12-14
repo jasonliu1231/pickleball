@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 
-const BASE_SCORE_OFFSET = 0.5;
+const BASE_SCORE_OFFSET = 0.3;
 
 const DUPR_SCORE_GUIDE = [
   { score: 0, tag: "0 分", short: "尚未接觸", desc: "還沒練過或幾乎不會使用這項技術" },
@@ -658,7 +658,7 @@ export default function DetailedQuizPage() {
             📊 匹克球個人技術精細自評表（0–7 分制）
           </h1>
           <p style={{ fontSize: "13.5px", color: "#64748b", margin: 0, lineHeight: "1.6" }}>
-            依各項技術的實戰熟練度打 0–7 分（所有均分自動加計基礎分 +0.5，落點 0.5–7.5／滿刻度 8.0），自動產生雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
+            依各項技術的實戰熟練度打 0–7 分（所有均分自動加計基礎分 +0.3，落點 0.3–7.3／滿刻度 8.0），自動產生雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
           </p>
         </div>
 
@@ -764,7 +764,7 @@ export default function DetailedQuizPage() {
                   marginBottom: "8px",
                 }}
               >
-                技術熟練度 0–7 評分尺規（所有均分統一含基礎分 +0.5；再點一次已選分數可取消／略過）：
+                技術熟練度 0–7 評分尺規（所有均分統一含基礎分 +0.3；再點一次已選分數可取消／略過）：
               </div>
               <div
                 style={{
@@ -1220,7 +1220,7 @@ export default function DetailedQuizPage() {
               >
                 <div>
                   <div style={{ fontSize: "12px", fontWeight: "700", opacity: 0.85, marginBottom: "4px" }}>
-                    匹克球個人技術雷達報告（0–7 熟練度・含基礎分 +0.5）・{todayLabel}
+                    匹克球個人技術雷達報告（0–7 熟練度・含基礎分 +0.3）・{todayLabel}
                   </div>
                   <div style={{ fontSize: "24px", fontWeight: "900", letterSpacing: "0.3px" }}>
                     {playerName.trim() ? `${playerName.trim()} 的技術檔案` : "我的匹克球技術檔案"}
@@ -1262,7 +1262,7 @@ export default function DetailedQuizPage() {
                       {reportData.overallAvg.toFixed(2)}
                       <span style={{ fontSize: "12px", opacity: 0.75 }}>/8</span>
                     </div>
-                    <div style={{ fontSize: "10px", opacity: 0.8, marginTop: "1px" }}>含基礎分 +0.5</div>
+                    <div style={{ fontSize: "10px", opacity: 0.8, marginTop: "1px" }}>含基礎分 +0.3</div>
                   </div>
 
                   {parsedActualDupr !== null && (
@@ -1348,7 +1348,7 @@ export default function DetailedQuizPage() {
             <div className="radar-grid">
               <RadarChart
                 title="七大技術面向雷達圖"
-                subtitle={`目前刻度：0 – ${effectiveRadarMax}.0（含基礎分 +0.5）`}
+                subtitle={`目前刻度：0 – ${effectiveRadarMax}.0（含基礎分 +0.3）`}
                 maxVal={effectiveRadarMax}
                 size={360}
                 labelRadiusOffset={30}
@@ -1368,7 +1368,7 @@ export default function DetailedQuizPage() {
 
               <RadarChart
                 title="12 組正反手對照雷達圖"
-                subtitle={`藍線＝正手 / 紅線＝反手（刻度 0 – ${effectiveRadarMax}.0，含基礎分 +0.5）`}
+                subtitle={`藍線＝正手 / 紅線＝反手（刻度 0 – ${effectiveRadarMax}.0，含基礎分 +0.3）`}
                 maxVal={effectiveRadarMax}
                 size={360}
                 labelRadiusOffset={28}
