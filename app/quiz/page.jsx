@@ -169,6 +169,28 @@ export default function QuizPage() {
           <p style={{ fontSize: "14px", color: "#64748b", margin: 0 }}>
             回答 5 道具體技術問題，快速掌握最適合報名的球團程度！
           </p>
+          <div style={{ marginTop: "14px" }}>
+            <Link
+              href="/quiz/detail"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                textDecoration: "none",
+                backgroundColor: "#eff6ff",
+                border: "1.5px solid #bfdbfe",
+                color: "#1d4ed8",
+                padding: "9px 18px",
+                borderRadius: "999px",
+                fontSize: "13.5px",
+                fontWeight: "800",
+                boxShadow: "0 2px 8px rgba(37, 99, 235, 0.08)",
+              }}
+            >
+              <span>📊 更精細的自我測驗（40 項完整盤點＋雙雷達圖）</span>
+              <span>→</span>
+            </Link>
+          </div>
         </div>
 
         {/* 程度分級參考圖卡 */}
@@ -395,6 +417,23 @@ export default function QuizPage() {
                 }}
               >
                 前往預約打球
+              </Link>
+
+              <Link
+                href="/quiz/detail"
+                style={{
+                  display: "block",
+                  padding: "12px",
+                  borderRadius: "12px",
+                  backgroundColor: "#eff6ff",
+                  border: "1.5px solid #bfdbfe",
+                  color: "#1d4ed8",
+                  textDecoration: "none",
+                  fontWeight: "800",
+                  fontSize: "14px",
+                }}
+              >
+                📊 進行更精細的自我測驗（40 項＋雙雷達圖）→
               </Link>
 
               <button
