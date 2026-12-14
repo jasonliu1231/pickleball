@@ -3,6 +3,8 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 
+const BASE_SCORE_OFFSET = 0.5;
+
 const DUPR_SCORE_GUIDE = [
   { score: 0, tag: "0 分", short: "尚未接觸", desc: "還沒練過或幾乎不會使用這項技術" },
   { score: 1, tag: "1 分", short: "初學摸索", desc: "了解基本動作，偶爾成功但失誤率偏高" },
@@ -458,7 +460,7 @@ export default function DetailedQuizPage() {
   const reportData = useMemo(() => {
     const categoryStats = CATEGORIES.map((cat) => {
       const vals = cat.items.map((it) => scores[it.id]).filter((v) => typeof v === "number");
-      const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length + BASE_SCORE_OFFSET : 0;
       return {
         id: cat.id,
         name: cat.name,
@@ -473,16 +475,20 @@ export default function DetailedQuizPage() {
 
     const allVals = Object.values(scores);
     const overallAvg =
-      allVals.length > 0 ? Number((allVals.reduce((a, b) => a + b, 0) / allVals.length).toFixed(2)) : 0;
+      allVals.length > 0
+        ? Number((allVals.reduce((a, b) => a + b, 0) / allVals.length + BASE_SCORE_OFFSET).toFixed(2))
+        : 0;
 
-    // 核心實戰平均（排除 Erne / ATP 四項選填特技）
+    // 核心實戰平均（排除 Erne / ATP 四項選填特技，統一含基礎分 +0.5）
     const coreVals = ALL_ITEMS.filter((i) => !i.advancedOptional && typeof scores[i.id] === "number").map(
       (i) => scores[i.id]
     );
     const coreAvg =
-      coreVals.length > 0 ? Number((coreVals.reduce((a, b) => a + b, 0) / coreVals.length).toFixed(2)) : overallAvg;
+      coreVals.length > 0
+        ? Number((coreVals.reduce((a, b) => a + b, 0) / coreVals.length + BASE_SCORE_OFFSET).toFixed(2))
+        : overallAvg;
 
-    // Forehand vs Backhand 12 pairs (0 is a valid score; null means unanswered)
+    // Forehand vs Backhand 12 pairs (0 is a valid score; null means unanswered; radar values include +0.5 offset)
     const pairStats = HAND_PAIRS.map((pair) => {
       const fhItem = ALL_ITEMS.find((i) => i.pairKey === pair.key && i.side === "fh");
       const bhItem = ALL_ITEMS.find((i) => i.pairKey === pair.key && i.side === "bh");
@@ -491,8 +497,8 @@ export default function DetailedQuizPage() {
       return {
         key: pair.key,
         label: pair.label,
-        fh: fhVal ?? 0,
-        bh: bhVal ?? 0,
+        fh: fhVal !== null ? fhVal + BASE_SCORE_OFFSET : 0,
+        bh: bhVal !== null ? bhVal + BASE_SCORE_OFFSET : 0,
         fhRaw: fhVal,
         bhRaw: bhVal,
         gap: fhVal !== null && bhVal !== null ? Number((fhVal - bhVal).toFixed(1)) : 0,
@@ -502,10 +508,16 @@ export default function DetailedQuizPage() {
 
     const fhVals = pairStats.map((p) => p.fhRaw).filter((v) => v !== null);
     const bhVals = pairStats.map((p) => p.bhRaw).filter((v) => v !== null);
-    const fhAvg = fhVals.length > 0 ? Number((fhVals.reduce((a, b) => a + b, 0) / fhVals.length).toFixed(2)) : null;
-    const bhAvg = bhVals.length > 0 ? Number((bhVals.reduce((a, b) => a + b, 0) / bhVals.length).toFixed(2)) : null;
+    const fhAvg =
+      fhVals.length > 0
+        ? Number((fhVals.reduce((a, b) => a + b, 0) / fhVals.length + BASE_SCORE_OFFSET).toFixed(2))
+        : null;
+    const bhAvg =
+      bhVals.length > 0
+        ? Number((bhVals.reduce((a, b) => a + b, 0) / bhVals.length + BASE_SCORE_OFFSET).toFixed(2))
+        : null;
 
-    const maxRatedVal = allVals.length > 0 ? Math.max(...allVals) : 4;
+    const maxRatedVal = allVals.length > 0 ? Math.max(...allVals) + BASE_SCORE_OFFSET : 4;
     const autoRadarMax = Math.min(8, Math.max(4, Math.ceil(maxRatedVal) + 1));
 
     // Strengths & weaknesses
@@ -646,7 +658,7 @@ export default function DetailedQuizPage() {
             📊 匹克球個人技術精細自評表（0–7 分制）
           </h1>
           <p style={{ fontSize: "13.5px", color: "#64748b", margin: 0, lineHeight: "1.6" }}>
-            依各項技術的實戰熟練度打 0–7 分（滿刻度 8.0，技術永無滿分），自動產生雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
+            依各項技術的實戰熟練度打 0–7 分（所有均分自動加計基礎分 +0.5，落點 0.5–7.5／滿刻度 8.0），自動產生雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
           </p>
         </div>
 
@@ -752,7 +764,7 @@ export default function DetailedQuizPage() {
                   marginBottom: "8px",
                 }}
               >
-                技術熟練度 0–7 評分尺規（滿刻度 8.0，最高 7 分；再點一次已選分數可取消／略過）：
+                技術熟練度 0–7 評分尺規（所有均分統一含基礎分 +0.5；再點一次已選分數可取消／略過）：
               </div>
               <div
                 style={{
@@ -1208,7 +1220,7 @@ export default function DetailedQuizPage() {
               >
                 <div>
                   <div style={{ fontSize: "12px", fontWeight: "700", opacity: 0.85, marginBottom: "4px" }}>
-                    匹克球個人技術雷達報告（0–7 熟練度制）・{todayLabel}
+                    匹克球個人技術雷達報告（0–7 熟練度・含基礎分 +0.5）・{todayLabel}
                   </div>
                   <div style={{ fontSize: "24px", fontWeight: "900", letterSpacing: "0.3px" }}>
                     {playerName.trim() ? `${playerName.trim()} 的技術檔案` : "我的匹克球技術檔案"}
@@ -1250,6 +1262,7 @@ export default function DetailedQuizPage() {
                       {reportData.overallAvg.toFixed(2)}
                       <span style={{ fontSize: "12px", opacity: 0.75 }}>/8</span>
                     </div>
+                    <div style={{ fontSize: "10px", opacity: 0.8, marginTop: "1px" }}>含基礎分 +0.5</div>
                   </div>
 
                   {parsedActualDupr !== null && (
@@ -1335,7 +1348,7 @@ export default function DetailedQuizPage() {
             <div className="radar-grid">
               <RadarChart
                 title="七大技術面向雷達圖"
-                subtitle={`目前刻度：0 – ${effectiveRadarMax}.0（0–7 分熟練度）`}
+                subtitle={`目前刻度：0 – ${effectiveRadarMax}.0（含基礎分 +0.5）`}
                 maxVal={effectiveRadarMax}
                 size={360}
                 labelRadiusOffset={30}
@@ -1355,7 +1368,7 @@ export default function DetailedQuizPage() {
 
               <RadarChart
                 title="12 組正反手對照雷達圖"
-                subtitle={`藍線＝正手 / 紅線＝反手（刻度 0 – ${effectiveRadarMax}.0）`}
+                subtitle={`藍線＝正手 / 紅線＝反手（刻度 0 – ${effectiveRadarMax}.0，含基礎分 +0.5）`}
                 maxVal={effectiveRadarMax}
                 size={360}
                 labelRadiusOffset={28}
@@ -1491,7 +1504,7 @@ export default function DetailedQuizPage() {
                     >
                       <span style={{ color: "#0f172a", fontWeight: "700" }}>{g.label}</span>
                       <span style={{ fontSize: "12px", fontWeight: "800", color: "#5b21b6" }}>
-                        正 {g.fh}.0 vs 反 {g.bh}.0（差 {g.absGap}）
+                        正 {g.fhRaw} 分 vs 反 {g.bhRaw} 分（差 {g.absGap}）
                       </span>
                     </div>
                   ))
