@@ -3,12 +3,15 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 
-const SCORE_GUIDE = [
-  { score: 1, short: "入門", desc: "很少使用或容易失誤" },
-  { score: 2, short: "初學", desc: "能打過網但落點不穩" },
-  { score: 3, short: "穩定", desc: "中速球能穩定執行" },
-  { score: 4, short: "熟練", desc: "能控落點與實戰施壓" },
-  { score: 5, short: "精通", desc: "高強度下穩定且具威脅" },
+const DUPR_SCORE_GUIDE = [
+  { score: 1, tag: "1.0+", short: "新手起步", desc: "剛接觸或尚未練過此項，實戰易失誤" },
+  { score: 2, tag: "2.0+", short: "初階入門", desc: "能打過網，但方向、深度與高度仍不穩" },
+  { score: 3, tag: "3.0+", short: "中階穩定", desc: "一般球敘可穩定執行，開始有落點概念" },
+  { score: 4, tag: "4.0+", short: "進階實戰", desc: "控球精準、低失誤，能主動創造優勢" },
+  { score: 5, tag: "5.0+", short: "競技高手", desc: "高強度對抗游刃有餘，穩定製造得分" },
+  { score: 6, tag: "6.0+", short: "頂尖公開", desc: "接近職業水準，球速、旋轉與穩定度兼具" },
+  { score: 7, tag: "7.0+", short: "職業巡迴", desc: "職業賽場主力等級，高壓執行極度精準" },
+  { score: 8, tag: "8.0", short: "世界頂尖", desc: "世界頂尖職業選手滿級標準" },
 ];
 
 const CATEGORIES = [
@@ -86,10 +89,10 @@ const CATEGORIES = [
       { id: "lob_fh", label: "正手挑高球（Lob）", hint: "抓對手貼網時精準挑越頭頂" },
       { id: "lob_bh", label: "反手挑高球（Lob）", hint: "反手隱蔽性挑高球" },
       { id: "lob_defense", label: "過頂挑高球回追防守", hint: "快速轉身回追並安全救回" },
-      { id: "erne_left", label: "左側網前突襲（Erne）", hint: "判讀邊線球跨過廚房區截擊" },
-      { id: "erne_right", label: "右側網前突襲（Erne）", hint: "右側邊線起跳搶點截擊" },
-      { id: "atp_fh", label: "正手繞柱球（ATP）", hint: "極限大角度由網柱外側回擊" },
-      { id: "atp_bh", label: "反手繞柱球（ATP）", hint: "反手側追球打出繞柱得分" },
+      { id: "erne_left", label: "左側網前突襲（Erne）", hint: "進階特技：判讀邊線球跨過廚房區截擊（尚未練習可略過）", advancedOptional: true },
+      { id: "erne_right", label: "右側網前突襲（Erne）", hint: "進階特技：右側邊線起跳搶點截擊（尚未練習可略過）", advancedOptional: true },
+      { id: "atp_fh", label: "正手繞柱球（ATP）", hint: "進階特技：極限大角度由網柱外側回擊（尚未練習可略過）", advancedOptional: true },
+      { id: "atp_bh", label: "反手繞柱球（ATP）", hint: "進階特技：反手側追球打出繞柱得分（尚未練習可略過）", advancedOptional: true },
     ],
   },
   {
@@ -136,8 +139,8 @@ const ALL_ITEMS = CATEGORIES.flatMap((cat) =>
   cat.items.map((item) => ({ ...item, categoryId: cat.id, categoryName: cat.name }))
 );
 
-function getRecommendedTier(avg5) {
-  if (avg5 < 1.8) {
+function getRecommendedTier(duprAvg) {
+  if (duprAvg < 2.0) {
     return {
       tier: "需教學 (<2.0)",
       desc: "建議先從發球、接發球穩定度與基本規則站位打好基礎。",
@@ -146,7 +149,7 @@ function getRecommendedTier(avg5) {
       border: "#fde68a",
     };
   }
-  if (avg5 < 2.4) {
+  if (duprAvg < 2.5) {
     return {
       tier: "初階 (2.0 - 2.5)",
       desc: "已具備基本來回能力，可重點練習網前小球穩定度與雙打同步上網。",
@@ -155,7 +158,7 @@ function getRecommendedTier(avg5) {
       border: "#a7f3d0",
     };
   }
-  if (avg5 < 3.0) {
+  if (duprAvg < 2.75) {
     return {
       tier: "中階 (2.5 - 2.75)",
       desc: "基礎對打穩定，建議開始強化第三拍吊球（Drop）與中場卸力重置。",
@@ -164,7 +167,7 @@ function getRecommendedTier(avg5) {
       border: "#bfdbfe",
     };
   }
-  if (avg5 < 3.55) {
+  if (duprAvg < 3.0) {
     return {
       tier: "中階+ (2.75 - 3.0)",
       desc: "能進行多拍網前拉鋸，補強弱側反手與快球反擊即可跨入進階！",
@@ -173,7 +176,7 @@ function getRecommendedTier(avg5) {
       border: "#c7d2fe",
     };
   }
-  if (avg5 < 4.2) {
+  if (duprAvg < 3.5) {
     return {
       tier: "進階 (3.0 - 3.5)",
       desc: "技術全面且具備戰術意識，可精進凌空變線、落點壓迫與關鍵分穩定度。",
@@ -182,12 +185,21 @@ function getRecommendedTier(avg5) {
       border: "#e9d5ff",
     };
   }
+  if (duprAvg < 4.5) {
+    return {
+      tier: "競技 (3.5 - 4.5)",
+      desc: "攻守轉換與進階技巧成熟，適合挑戰高強度對抗與分級賽事！",
+      color: "#e11d48",
+      bg: "#fff1f2",
+      border: "#fecdd3",
+    };
+  }
   return {
-    tier: "競技 (3.5+)",
-    desc: "攻守轉換與進階技巧成熟，適合挑戰高強度對抗與競技賽事！",
-    color: "#e11d48",
-    bg: "#fff1f2",
-    border: "#fecdd3",
+    tier: "公開賽 / 職業級 (4.5+)",
+    desc: "各項技術已達高階競技與公開賽水準，持續打磨關鍵分執行力！",
+    color: "#9f1239",
+    bg: "#ffe4e6",
+    border: "#fda4af",
   };
 }
 
@@ -199,7 +211,7 @@ function polarToCartesian(cx, cy, r, angleDeg) {
   };
 }
 
-function buildPolygonPoints(values, cx, cy, maxR, maxVal = 5) {
+function buildPolygonPoints(values, cx, cy, maxR, maxVal = 8) {
   const count = values.length;
   return values
     .map((val, idx) => {
@@ -217,14 +229,15 @@ function RadarChart({
   subtitle,
   axes,
   series,
-  size = 340,
+  maxVal = 8,
+  size = 360,
   labelRadiusOffset = 28,
 }) {
   const cx = size / 2;
   const cy = size / 2;
   const maxR = size * 0.31;
   const count = axes.length;
-  const rings = [1, 2, 3, 4, 5];
+  const rings = Array.from({ length: maxVal }, (_, idx) => idx + 1);
 
   return (
     <div
@@ -278,21 +291,22 @@ function RadarChart({
       >
         {/* Concentric grid polygons */}
         {rings.map((ring) => {
-          const r = (ring / 5) * maxR;
+          const r = (ring / maxVal) * maxR;
           const pts = axes
             .map((_, idx) => {
               const { x, y } = polarToCartesian(cx, cy, r, (360 / count) * idx);
               return `${x.toFixed(1)},${y.toFixed(1)}`;
             })
             .join(" ");
+          const isMajor = ring === maxVal || ring % 2 === 0;
           return (
             <polygon
               key={ring}
               points={pts}
-              fill={ring % 2 === 0 ? "rgba(241, 245, 249, 0.45)" : "none"}
-              stroke="#cbd5e1"
-              strokeWidth={ring === 5 ? "1.3" : "0.85"}
-              strokeDasharray={ring === 5 ? undefined : "2,2"}
+              fill={ring % 2 === 0 ? "rgba(241, 245, 249, 0.42)" : "none"}
+              stroke={isMajor ? "#cbd5e1" : "#e2e8f0"}
+              strokeWidth={ring === maxVal ? "1.3" : "0.85"}
+              strokeDasharray={ring === maxVal ? undefined : "2,2"}
             />
           );
         })}
@@ -315,24 +329,25 @@ function RadarChart({
 
         {/* Scale numbers along top axis */}
         {rings.map((ring) => {
-          const y = cy - (ring / 5) * maxR;
+          if (maxVal === 8 && ring % 2 !== 0 && ring !== 1) return null;
+          const y = cy - (ring / maxVal) * maxR;
           return (
             <text
               key={`num-${ring}`}
               x={cx + 4}
               y={y + 3}
-              fontSize="9.5"
+              fontSize="9"
               fontWeight="700"
               fill="#94a3b8"
             >
-              {ring}
+              {ring}.0
             </text>
           );
         })}
 
         {/* Data polygons */}
         {series.map((s) => {
-          const pts = buildPolygonPoints(s.values, cx, cy, maxR, 5);
+          const pts = buildPolygonPoints(s.values, cx, cy, maxR, maxVal);
           return (
             <g key={s.name}>
               <polygon
@@ -343,15 +358,15 @@ function RadarChart({
                 strokeLinejoin="round"
               />
               {s.values.map((val, idx) => {
-                const clamped = Math.max(0, Math.min(5, Number(val) || 0));
-                const r = (clamped / 5) * maxR;
+                const clamped = Math.max(0, Math.min(maxVal, Number(val) || 0));
+                const r = (clamped / maxVal) * maxR;
                 const { x, y } = polarToCartesian(cx, cy, r, (360 / count) * idx);
                 return (
                   <circle
                     key={idx}
                     cx={x}
                     cy={y}
-                    r="3.4"
+                    r="3.3"
                     fill="#ffffff"
                     stroke={s.stroke}
                     strokeWidth="2.2"
@@ -407,16 +422,25 @@ function RadarChart({
 
 export default function DetailedQuizPage() {
   const [playerName, setPlayerName] = useState("");
+  const [actualDuprInput, setActualDuprInput] = useState("");
   const [scores, setScores] = useState({});
   const [showReport, setShowReport] = useState(false);
   const [showAllBreakdown, setShowAllBreakdown] = useState(false);
+  const [radarZoomMode, setRadarZoomMode] = useState("full"); // 'full' (1-8) | 'auto'
 
   const totalItems = ALL_ITEMS.length;
   const answeredCount = Object.keys(scores).length;
   const progressPct = Math.round((answeredCount / totalItems) * 100);
 
   const setScore = (itemId, val) => {
-    setScores((prev) => ({ ...prev, [itemId]: val }));
+    setScores((prev) => {
+      if (prev[itemId] === val) {
+        const next = { ...prev };
+        delete next[itemId];
+        return next;
+      }
+      return { ...prev, [itemId]: val };
+    });
   };
 
   const handleReset = () => {
@@ -434,6 +458,11 @@ export default function DetailedQuizPage() {
     const el = document.getElementById(`cat-${catId}`);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const parsedActualDupr = useMemo(() => {
+    const n = parseFloat(actualDuprInput);
+    return !isNaN(n) && n >= 1.0 && n <= 8.5 ? Number(n.toFixed(2)) : null;
+  }, [actualDuprInput]);
 
   const reportData = useMemo(() => {
     const categoryStats = CATEGORIES.map((cat) => {
@@ -454,6 +483,13 @@ export default function DetailedQuizPage() {
     const allVals = Object.values(scores);
     const overallAvg =
       allVals.length > 0 ? Number((allVals.reduce((a, b) => a + b, 0) / allVals.length).toFixed(2)) : 0;
+
+    // 核心實戰平均（排除 Erne / ATP 四項選填特技）
+    const coreVals = ALL_ITEMS.filter((i) => !i.advancedOptional && typeof scores[i.id] === "number").map(
+      (i) => scores[i.id]
+    );
+    const coreAvg =
+      coreVals.length > 0 ? Number((coreVals.reduce((a, b) => a + b, 0) / coreVals.length).toFixed(2)) : overallAvg;
 
     // Forehand vs Backhand 12 pairs
     const pairStats = HAND_PAIRS.map((pair) => {
@@ -476,6 +512,9 @@ export default function DetailedQuizPage() {
     const fhAvg = fhVals.length > 0 ? Number((fhVals.reduce((a, b) => a + b, 0) / fhVals.length).toFixed(2)) : 0;
     const bhAvg = bhVals.length > 0 ? Number((bhVals.reduce((a, b) => a + b, 0) / bhVals.length).toFixed(2)) : 0;
 
+    const maxRatedVal = allVals.length > 0 ? Math.max(...allVals) : 4;
+    const autoRadarMax = Math.min(8, Math.max(5, Math.ceil(maxRatedVal) + 1));
+
     // Strengths & weaknesses
     const ratedItems = ALL_ITEMS.filter((i) => typeof scores[i.id] === "number").map((i) => ({
       ...i,
@@ -493,15 +532,19 @@ export default function DetailedQuizPage() {
     return {
       categoryStats,
       overallAvg,
+      coreAvg,
       pairStats,
       fhAvg,
       bhAvg,
+      autoRadarMax,
       strongest,
       weakest,
       biggestGaps,
       tier,
     };
   }, [scores]);
+
+  const effectiveRadarMax = radarZoomMode === "auto" ? reportData.autoRadarMax : 8;
 
   const todayLabel = useMemo(() => {
     const d = new Date();
@@ -525,12 +568,23 @@ export default function DetailedQuizPage() {
           grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
           gap: 12px;
         }
+        .score-grid-8 {
+          display: grid;
+          grid-template-columns: repeat(8, minmax(32px, 38px));
+          gap: 5px;
+        }
+        @media (max-width: 520px) {
+          .score-grid-8 {
+            grid-template-columns: repeat(4, 1fr);
+            width: 100%;
+          }
+        }
         .score-btn:hover {
           transform: translateY(-1px);
         }
       `}</style>
 
-      <div style={{ maxWidth: "940px", margin: "0 auto" }}>
+      <div style={{ maxWidth: "960px", margin: "0 auto" }}>
         {/* Top Nav */}
         <div
           className="no-print"
@@ -586,7 +640,7 @@ export default function DetailedQuizPage() {
               marginBottom: "8px",
             }}
           >
-            完整個人技術盤點・共 {totalItems} 項（含 12 組正反手對照）
+            對齊 DUPR 1.0 – 8.0 級距・共 {totalItems} 項（含 12 組正反手對照）
           </span>
           <h1
             style={{
@@ -596,16 +650,16 @@ export default function DetailedQuizPage() {
               margin: "0 0 6px",
             }}
           >
-            📊 匹克球個人技術精細自評表
+            📊 匹克球個人技術精細自評表（DUPR 1–8 制）
           </h1>
           <p style={{ fontSize: "13.5px", color: "#64748b", margin: 0, lineHeight: "1.6" }}>
-            逐項為自己的正反手與實戰技術打 1–5 分，自動產生雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
+            直接以 DUPR 1.0–8.0 級距逐項評估正反手技術，自動算出估算 DUPR、雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
           </p>
         </div>
 
         {!showReport ? (
           <>
-            {/* Optional Nickname + 1-5 Legend */}
+            {/* Optional Nickname + Actual DUPR + 1-8 DUPR Scale Guide */}
             <div
               style={{
                 backgroundColor: "#ffffff",
@@ -618,15 +672,13 @@ export default function DetailedQuizPage() {
             >
               <div
                 style={{
-                  display: "flex",
-                  flexWrap: "wrap",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
                   gap: "12px",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  marginBottom: "14px",
+                  marginBottom: "16px",
                 }}
               >
-                <div style={{ flex: "1 1 240px" }}>
+                <div>
                   <label
                     htmlFor="evalPlayerName"
                     style={{
@@ -637,7 +689,7 @@ export default function DetailedQuizPage() {
                       marginBottom: "6px",
                     }}
                   >
-                    球友暱稱（選填，將顯示於雷達圖報告標題方便截圖）
+                    球友暱稱（選填，顯示於截圖報告標題）
                   </label>
                   <input
                     id="evalPlayerName"
@@ -646,6 +698,43 @@ export default function DetailedQuizPage() {
                     onChange={(e) => setPlayerName(e.target.value)}
                     placeholder="例如：子堯、Mars（可留空）"
                     maxLength={24}
+                    style={{
+                      width: "100%",
+                      boxSizing: "border-box",
+                      padding: "10px 14px",
+                      borderRadius: "12px",
+                      border: "1.5px solid #cbd5e1",
+                      fontSize: "14px",
+                      fontWeight: "700",
+                      color: "#0f172a",
+                      outline: "none",
+                      backgroundColor: "#f8fafc",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="evalActualDupr"
+                    style={{
+                      display: "block",
+                      fontSize: "12.5px",
+                      fontWeight: "800",
+                      color: "#334155",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    目前實際 DUPR 分數（選填，報告將自動並排對照）
+                  </label>
+                  <input
+                    id="evalActualDupr"
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    max="8"
+                    value={actualDuprInput}
+                    onChange={(e) => setActualDuprInput(e.target.value)}
+                    placeholder="例如：2.95（尚無 DUPR 可留空）"
                     style={{
                       width: "100%",
                       boxSizing: "border-box",
@@ -670,16 +759,16 @@ export default function DetailedQuizPage() {
                   marginBottom: "8px",
                 }}
               >
-                評分尺規參考（1 = 最低，5 = 最高）：
+                DUPR 1–8 評分尺規參考（直接對齊 DUPR 級距；再點一次已選分數可取消／略過）：
               </div>
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))",
                   gap: "8px",
                 }}
               >
-                {SCORE_GUIDE.map((g) => (
+                {DUPR_SCORE_GUIDE.map((g) => (
                   <div
                     key={g.score}
                     style={{
@@ -694,12 +783,12 @@ export default function DetailedQuizPage() {
                     <span
                       style={{
                         display: "inline-block",
-                        width: "18px",
-                        height: "18px",
-                        lineHeight: "18px",
+                        minWidth: "20px",
+                        height: "20px",
+                        lineHeight: "20px",
                         textAlign: "center",
-                        borderRadius: "50%",
-                        backgroundColor: "#2563eb",
+                        borderRadius: "6px",
+                        backgroundColor: g.score >= 6 ? "#e11d48" : g.score >= 4 ? "#4f46e5" : "#2563eb",
                         color: "#ffffff",
                         fontWeight: "900",
                         fontSize: "11px",
@@ -708,7 +797,9 @@ export default function DetailedQuizPage() {
                     >
                       {g.score}
                     </span>
-                    <strong style={{ color: "#0f172a" }}>{g.short}</strong>
+                    <strong style={{ color: "#0f172a" }}>
+                      {g.tag} {g.short}
+                    </strong>
                     <div style={{ color: "#64748b", marginTop: "2px" }}>{g.desc}</div>
                   </div>
                 ))}
@@ -746,6 +837,11 @@ export default function DetailedQuizPage() {
                     {answeredCount} / {totalItems}
                   </span>{" "}
                   項（{progressPct}%）
+                  {answeredCount > 0 && (
+                    <span style={{ marginLeft: "10px", color: "#4f46e5", fontSize: "13px" }}>
+                      目前估算 DUPR：<strong>{reportData.overallAvg.toFixed(2)}</strong>
+                    </span>
+                  )}
                 </div>
                 <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                   {answeredCount > 0 && (
@@ -900,7 +996,7 @@ export default function DetailedQuizPage() {
                                 idx < cat.items.length - 1 ? "1px dashed #e2e8f0" : "none",
                             }}
                           >
-                            <div style={{ flex: "1 1 220px", minWidth: "200px" }}>
+                            <div style={{ flex: "1 1 240px", minWidth: "200px" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
                                 <span style={{ fontSize: "14.5px", fontWeight: "800", color: "#0f172a" }}>
                                   {item.label}
@@ -935,14 +1031,29 @@ export default function DetailedQuizPage() {
                                     反手
                                   </span>
                                 )}
+                                {item.advancedOptional && (
+                                  <span
+                                    style={{
+                                      fontSize: "10.5px",
+                                      fontWeight: "800",
+                                      color: "#9a3412",
+                                      backgroundColor: "#ffedd5",
+                                      border: "1px solid #fed7aa",
+                                      borderRadius: "6px",
+                                      padding: "1px 6px",
+                                    }}
+                                  >
+                                    進階特技・可略過
+                                  </span>
+                                )}
                               </div>
                               <div style={{ fontSize: "12px", color: "#64748b", marginTop: "3px" }}>
                                 {item.hint}
                               </div>
                             </div>
 
-                            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                              {[1, 2, 3, 4, 5].map((n) => {
+                            <div className="score-grid-8">
+                              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
                                 const active = currentVal === n;
                                 return (
                                   <button
@@ -951,13 +1062,12 @@ export default function DetailedQuizPage() {
                                     className="score-btn"
                                     onClick={() => setScore(item.id, n)}
                                     style={{
-                                      width: "40px",
-                                      height: "38px",
-                                      borderRadius: "10px",
+                                      height: "36px",
+                                      borderRadius: "9px",
                                       border: active ? `2px solid ${cat.color}` : "1.5px solid #cbd5e1",
                                       backgroundColor: active ? cat.color : "#ffffff",
                                       color: active ? "#ffffff" : "#334155",
-                                      fontSize: "14px",
+                                      fontSize: "13.5px",
                                       fontWeight: "900",
                                       cursor: "pointer",
                                       transition: "all 0.12s ease",
@@ -999,12 +1109,12 @@ export default function DetailedQuizPage() {
                 }}
               >
                 {answeredCount === totalItems
-                  ? "🎉 產生我的雙雷達圖分析報告"
+                  ? "🎉 產生我的 DUPR 雙雷達圖分析報告"
                   : `產生分析報告（已填 ${answeredCount} / ${totalItems} 項）`}
               </button>
               {answeredCount > 0 && answeredCount < totalItems && (
                 <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "8px" }}>
-                  提示：填完所有 {totalItems} 項可獲得最精準的雙雷達圖，未填項目將不計入平均分。
+                  提示：未填項目（例如尚未練習的 Erne / ATP）不會列入平均計算，方便更貼近真實實戰 DUPR。
                 </div>
               )}
             </div>
@@ -1030,7 +1140,25 @@ export default function DetailedQuizPage() {
               <div style={{ fontSize: "13px", fontWeight: "800", color: "#1e40af" }}>
                 📸 報告已生成！可直接截圖下方卡片留存，或按右側列印成 PDF。
               </div>
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                <button
+                  type="button"
+                  onClick={() => setRadarZoomMode((m) => (m === "full" ? "auto" : "full"))}
+                  style={{
+                    border: "1px solid #93c5fd",
+                    backgroundColor: "#ffffff",
+                    color: "#1d4ed8",
+                    fontSize: "12px",
+                    fontWeight: "800",
+                    padding: "7px 12px",
+                    borderRadius: "10px",
+                    cursor: "pointer",
+                  }}
+                >
+                  {radarZoomMode === "full"
+                    ? `🔍 雷達圖放大至 1–${reportData.autoRadarMax}`
+                    : "📏 切回 DUPR 全刻度 1–8"}
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowReport(false)}
@@ -1087,7 +1215,7 @@ export default function DetailedQuizPage() {
               >
                 <div>
                   <div style={{ fontSize: "12px", fontWeight: "700", opacity: 0.85, marginBottom: "4px" }}>
-                    匹克球個人技術雷達報告・{todayLabel}
+                    匹克球個人技術雷達報告（DUPR 1–8 制）・{todayLabel}
                   </div>
                   <div style={{ fontSize: "24px", fontWeight: "900", letterSpacing: "0.3px" }}>
                     {playerName.trim() ? `${playerName.trim()} 的技術檔案` : "我的匹克球技術檔案"}
@@ -1121,15 +1249,37 @@ export default function DetailedQuizPage() {
                       borderRadius: "14px",
                       padding: "10px 16px",
                       textAlign: "center",
-                      minWidth: "90px",
+                      minWidth: "100px",
                     }}
                   >
-                    <div style={{ fontSize: "11px", opacity: 0.85, fontWeight: "700" }}>綜合平均</div>
+                    <div style={{ fontSize: "11px", opacity: 0.85, fontWeight: "700" }}>自評估算 DUPR</div>
                     <div style={{ fontSize: "24px", fontWeight: "900", marginTop: "2px" }}>
                       {reportData.overallAvg.toFixed(2)}
-                      <span style={{ fontSize: "12px", opacity: 0.75 }}>/5</span>
+                      <span style={{ fontSize: "12px", opacity: 0.75 }}>/8</span>
                     </div>
                   </div>
+
+                  {parsedActualDupr !== null && (
+                    <div
+                      style={{
+                        backgroundColor: "rgba(16, 185, 129, 0.24)",
+                        border: "1px solid rgba(110, 231, 183, 0.4)",
+                        borderRadius: "14px",
+                        padding: "10px 14px",
+                        textAlign: "center",
+                        minWidth: "94px",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", opacity: 0.9, fontWeight: "700" }}>實際 DUPR</div>
+                      <div style={{ fontSize: "22px", fontWeight: "900", marginTop: "2px" }}>
+                        {parsedActualDupr.toFixed(2)}
+                      </div>
+                      <div style={{ fontSize: "10.5px", fontWeight: "800", opacity: 0.95 }}>
+                        差距 {reportData.overallAvg - parsedActualDupr >= 0 ? "+" : ""}
+                        {(reportData.overallAvg - parsedActualDupr).toFixed(2)}
+                      </div>
+                    </div>
+                  )}
 
                   <div
                     style={{
@@ -1173,9 +1323,18 @@ export default function DetailedQuizPage() {
                   fontSize: "13px",
                   lineHeight: "1.6",
                   opacity: 0.95,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "8px",
                 }}
               >
-                💡 {reportData.tier.desc}
+                <span>💡 {reportData.tier.desc}</span>
+                {Math.abs(reportData.coreAvg - reportData.overallAvg) >= 0.05 && (
+                  <span style={{ fontSize: "12px", opacity: 0.9, fontWeight: "800" }}>
+                    （不含 Erne/ATP 之核心實戰均分：{reportData.coreAvg.toFixed(2)}）
+                  </span>
+                )}
               </div>
             </div>
 
@@ -1183,7 +1342,8 @@ export default function DetailedQuizPage() {
             <div className="radar-grid">
               <RadarChart
                 title="七大技術面向雷達圖"
-                subtitle="各分類項目平均分數（滿分 5 分）"
+                subtitle={`目前刻度：1.0 – ${effectiveRadarMax}.0（DUPR 級距）`}
+                maxVal={effectiveRadarMax}
                 size={360}
                 labelRadiusOffset={30}
                 axes={reportData.categoryStats.map((c) => ({
@@ -1202,7 +1362,8 @@ export default function DetailedQuizPage() {
 
               <RadarChart
                 title="12 組正反手對照雷達圖"
-                subtitle="藍線＝正手 / 紅線＝反手（一眼看出左右側落差）"
+                subtitle={`藍線＝正手 / 紅線＝反手（刻度 1.0 – ${effectiveRadarMax}.0）`}
+                maxVal={effectiveRadarMax}
                 size={360}
                 labelRadiusOffset={28}
                 axes={reportData.pairStats.map((p) => ({
@@ -1261,7 +1422,7 @@ export default function DetailedQuizPage() {
                         fontSize: "12px",
                       }}
                     >
-                      {item.score} 分
+                      {item.score}.0
                     </span>
                   </div>
                 ))}
@@ -1301,7 +1462,7 @@ export default function DetailedQuizPage() {
                         fontSize: "12px",
                       }}
                     >
-                      {item.score} 分
+                      {item.score}.0
                     </span>
                   </div>
                 ))}
@@ -1337,7 +1498,7 @@ export default function DetailedQuizPage() {
                     >
                       <span style={{ color: "#0f172a", fontWeight: "700" }}>{g.label}</span>
                       <span style={{ fontSize: "12px", fontWeight: "800", color: "#5b21b6" }}>
-                        正 {g.fh} vs 反 {g.bh}（差 {g.absGap}）
+                        正 {g.fh}.0 vs 反 {g.bh}.0（差 {g.absGap}）
                       </span>
                     </div>
                   ))
@@ -1355,7 +1516,7 @@ export default function DetailedQuizPage() {
               }}
             >
               <div style={{ fontSize: "15px", fontWeight: "900", color: "#0f172a", marginBottom: "14px" }}>
-                📋 七大分類得分總覽
+                📋 七大分類 DUPR 均分總覽
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                 {reportData.categoryStats.map((c) => (
@@ -1373,7 +1534,7 @@ export default function DetailedQuizPage() {
                         {c.icon} {c.name}
                       </span>
                       <span style={{ color: c.answered > 0 ? c.color : "#94a3b8" }}>
-                        {c.answered > 0 ? `${c.avg.toFixed(2)} / 5.00` : "未評分"}
+                        {c.answered > 0 ? `${c.avg.toFixed(2)} / 8.00` : "未評分"}
                       </span>
                     </div>
                     <div
@@ -1387,7 +1548,7 @@ export default function DetailedQuizPage() {
                     >
                       <div
                         style={{
-                          width: `${(c.avg / 5) * 100}%`,
+                          width: `${(c.avg / 8) * 100}%`,
                           height: "100%",
                           backgroundColor: c.color,
                           borderRadius: "999px",
@@ -1476,7 +1637,7 @@ export default function DetailedQuizPage() {
                                   color: typeof v === "number" ? "#0f172a" : "#94a3b8",
                                 }}
                               >
-                                {typeof v === "number" ? `${v} 分` : "—"}
+                                {typeof v === "number" ? `${v}.0` : "略過"}
                               </span>
                             </div>
                           );
