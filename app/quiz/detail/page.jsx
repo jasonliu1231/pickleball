@@ -140,7 +140,7 @@ const ALL_ITEMS = CATEGORIES.flatMap((cat) =>
 );
 
 function getRecommendedTier(avgScore) {
-  if (avgScore < 2.2) {
+  if (avgScore < 2.0) {
     return {
       tier: "需教學 (<2.0)",
       desc: "建議先從發球、接發球穩定度與基本規則站位打好基礎。",
@@ -149,7 +149,7 @@ function getRecommendedTier(avgScore) {
       border: "#fde68a",
     };
   }
-  if (avgScore < 3.0) {
+  if (avgScore < 2.5) {
     return {
       tier: "初階 (2.0 - 2.5)",
       desc: "已具備基本來回能力，可重點練習網前小球穩定度與雙打同步上網。",
@@ -158,7 +158,7 @@ function getRecommendedTier(avgScore) {
       border: "#a7f3d0",
     };
   }
-  if (avgScore < 3.8) {
+  if (avgScore < 2.75) {
     return {
       tier: "中階 (2.5 - 2.75)",
       desc: "基礎對打漸趨穩定，建議開始強化第三拍吊球（Drop）與中場卸力重置。",
@@ -167,7 +167,7 @@ function getRecommendedTier(avgScore) {
       border: "#bfdbfe",
     };
   }
-  if (avgScore < 4.6) {
+  if (avgScore < 3.0) {
     return {
       tier: "中階+ (2.75 - 3.0)",
       desc: "多項技術已達穩定水準，補強弱側反手與快球反擊即可跨入進階！",
@@ -176,7 +176,7 @@ function getRecommendedTier(avgScore) {
       border: "#c7d2fe",
     };
   }
-  if (avgScore < 5.6) {
+  if (avgScore < 3.5) {
     return {
       tier: "進階 (3.0 - 3.5)",
       desc: "各項技術實戰熟練且具備控球意識，可精進凌空變線、落點壓迫與關鍵分穩定度。",
