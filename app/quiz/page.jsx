@@ -187,7 +187,7 @@ export default function QuizPage() {
                 boxShadow: "0 2px 8px rgba(37, 99, 235, 0.08)",
               }}
             >
-              <span>📊 更精細的自我測驗（DUPR 1–8 完整盤點＋雙雷達圖）</span>
+              <span>📊 更精細的自我測驗（0–7 熟練度完整盤點＋雙雷達圖）</span>
               <span>→</span>
             </Link>
           </div>
@@ -433,7 +433,7 @@ export default function QuizPage() {
                   fontSize: "14px",
                 }}
               >
-                📊 進行更精細的自我測驗（DUPR 1–8 制＋雙雷達圖）→
+                📊 進行更精細的自我測驗（0–7 熟練度＋雙雷達圖）→
               </Link>
 
               <button

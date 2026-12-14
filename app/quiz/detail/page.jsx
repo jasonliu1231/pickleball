@@ -4,14 +4,14 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 
 const DUPR_SCORE_GUIDE = [
-  { score: 1, tag: "Lv.1", short: "尚未接觸", desc: "還沒練過或幾乎不會使用這項技術" },
-  { score: 2, tag: "Lv.2", short: "初學摸索", desc: "了解基本動作，偶爾成功但失誤率偏高" },
-  { score: 3, tag: "Lv.3", short: "基本過網", desc: "定點或慢速來球能打出來，實戰仍不穩" },
-  { score: 4, tag: "Lv.4", short: "漸趨穩定", desc: "一般球敘對打能穩定執行，少有低級失誤" },
-  { score: 5, tag: "Lv.5", short: "實戰熟練", desc: "能穩定控制方向與落點，成為常用武器" },
-  { score: 6, tag: "Lv.6", short: "精準控球", desc: "具備速度、深度或旋轉變化，能主動施壓" },
-  { score: 7, tag: "Lv.7", short: "高壓穩定", desc: "快速對抗或關鍵分下仍能精準穩定執行" },
-  { score: 8, tag: "Lv.8", short: "爐火純青", desc: "動作隱蔽、隨心所欲，失誤極低且具威脅" },
+  { score: 0, tag: "0 分", short: "尚未接觸", desc: "還沒練過或幾乎不會使用這項技術" },
+  { score: 1, tag: "1 分", short: "初學摸索", desc: "了解基本動作，偶爾成功但失誤率偏高" },
+  { score: 2, tag: "2 分", short: "基本過網", desc: "定點或慢速來球能打出來，實戰仍不穩" },
+  { score: 3, tag: "3 分", short: "漸趨穩定", desc: "一般球敘對打能穩定執行，少有低級失誤" },
+  { score: 4, tag: "4 分", short: "實戰熟練", desc: "能穩定控制方向與落點，成為常用武器" },
+  { score: 5, tag: "5 分", short: "精準控球", desc: "具備速度、深度或旋轉變化，能主動施壓" },
+  { score: 6, tag: "6 分", short: "高壓穩定", desc: "快速對抗或關鍵分下仍能精準穩定執行" },
+  { score: 7, tag: "7 分", short: "爐火純青", desc: "動作隱蔽、隨心所欲，失誤極低且具威脅" },
 ];
 
 const CATEGORIES = [
@@ -482,29 +482,31 @@ export default function DetailedQuizPage() {
     const coreAvg =
       coreVals.length > 0 ? Number((coreVals.reduce((a, b) => a + b, 0) / coreVals.length).toFixed(2)) : overallAvg;
 
-    // Forehand vs Backhand 12 pairs
+    // Forehand vs Backhand 12 pairs (0 is a valid score; null means unanswered)
     const pairStats = HAND_PAIRS.map((pair) => {
       const fhItem = ALL_ITEMS.find((i) => i.pairKey === pair.key && i.side === "fh");
       const bhItem = ALL_ITEMS.find((i) => i.pairKey === pair.key && i.side === "bh");
-      const fhVal = fhItem && typeof scores[fhItem.id] === "number" ? scores[fhItem.id] : 0;
-      const bhVal = bhItem && typeof scores[bhItem.id] === "number" ? scores[bhItem.id] : 0;
+      const fhVal = fhItem && typeof scores[fhItem.id] === "number" ? scores[fhItem.id] : null;
+      const bhVal = bhItem && typeof scores[bhItem.id] === "number" ? scores[bhItem.id] : null;
       return {
         key: pair.key,
         label: pair.label,
-        fh: fhVal,
-        bh: bhVal,
-        gap: fhVal > 0 && bhVal > 0 ? Number((fhVal - bhVal).toFixed(1)) : 0,
-        absGap: fhVal > 0 && bhVal > 0 ? Math.abs(fhVal - bhVal) : 0,
+        fh: fhVal ?? 0,
+        bh: bhVal ?? 0,
+        fhRaw: fhVal,
+        bhRaw: bhVal,
+        gap: fhVal !== null && bhVal !== null ? Number((fhVal - bhVal).toFixed(1)) : 0,
+        absGap: fhVal !== null && bhVal !== null ? Math.abs(fhVal - bhVal) : 0,
       };
     });
 
-    const fhVals = pairStats.map((p) => p.fh).filter((v) => v > 0);
-    const bhVals = pairStats.map((p) => p.bh).filter((v) => v > 0);
-    const fhAvg = fhVals.length > 0 ? Number((fhVals.reduce((a, b) => a + b, 0) / fhVals.length).toFixed(2)) : 0;
-    const bhAvg = bhVals.length > 0 ? Number((bhVals.reduce((a, b) => a + b, 0) / bhVals.length).toFixed(2)) : 0;
+    const fhVals = pairStats.map((p) => p.fhRaw).filter((v) => v !== null);
+    const bhVals = pairStats.map((p) => p.bhRaw).filter((v) => v !== null);
+    const fhAvg = fhVals.length > 0 ? Number((fhVals.reduce((a, b) => a + b, 0) / fhVals.length).toFixed(2)) : null;
+    const bhAvg = bhVals.length > 0 ? Number((bhVals.reduce((a, b) => a + b, 0) / bhVals.length).toFixed(2)) : null;
 
     const maxRatedVal = allVals.length > 0 ? Math.max(...allVals) : 4;
-    const autoRadarMax = Math.min(8, Math.max(5, Math.ceil(maxRatedVal) + 1));
+    const autoRadarMax = Math.min(8, Math.max(4, Math.ceil(maxRatedVal) + 1));
 
     // Strengths & weaknesses
     const ratedItems = ALL_ITEMS.filter((i) => typeof scores[i.id] === "number").map((i) => ({
@@ -631,7 +633,7 @@ export default function DetailedQuizPage() {
               marginBottom: "8px",
             }}
           >
-            對齊 DUPR 1.0 – 8.0 級距・共 {totalItems} 項（含 12 組正反手對照）
+            對齊 DUPR 0 – 7 熟練度（滿刻度 8.0）・共 {totalItems} 項（含 12 組正反手對照）
           </span>
           <h1
             style={{
@@ -641,10 +643,10 @@ export default function DetailedQuizPage() {
               margin: "0 0 6px",
             }}
           >
-            📊 匹克球個人技術精細自評表（DUPR 1–8 制）
+            📊 匹克球個人技術精細自評表（0–7 分制）
           </h1>
           <p style={{ fontSize: "13.5px", color: "#64748b", margin: 0, lineHeight: "1.6" }}>
-            依各項技術的實戰熟練度打 1–8 分（對齊 DUPR 1–8 刻度），自動產生雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
+            依各項技術的實戰熟練度打 0–7 分（滿刻度 8.0，技術永無滿分），自動產生雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
           </p>
         </div>
 
@@ -750,7 +752,7 @@ export default function DetailedQuizPage() {
                   marginBottom: "8px",
                 }}
               >
-                技術熟練度 1–8 評分尺規（對齊 DUPR 1–8 刻度；再點一次已選分數可取消／略過）：
+                技術熟練度 0–7 評分尺規（滿刻度 8.0，最高 7 分；再點一次已選分數可取消／略過）：
               </div>
               <div
                 style={{
@@ -779,7 +781,7 @@ export default function DetailedQuizPage() {
                         lineHeight: "20px",
                         textAlign: "center",
                         borderRadius: "6px",
-                        backgroundColor: g.score >= 6 ? "#e11d48" : g.score >= 4 ? "#4f46e5" : "#2563eb",
+                        backgroundColor: g.score === 0 ? "#64748b" : g.score >= 5 ? "#e11d48" : g.score >= 3 ? "#4f46e5" : "#2563eb",
                         color: "#ffffff",
                         fontWeight: "900",
                         fontSize: "11px",
@@ -830,7 +832,7 @@ export default function DetailedQuizPage() {
                   項（{progressPct}%）
                   {answeredCount > 0 && (
                     <span style={{ marginLeft: "10px", color: "#4f46e5", fontSize: "13px" }}>
-                      目前綜合均分：<strong>{reportData.overallAvg.toFixed(2)} / 8</strong>
+                      目前綜合均分：<strong>{reportData.overallAvg.toFixed(2)}</strong>
                     </span>
                   )}
                 </div>
@@ -1044,7 +1046,7 @@ export default function DetailedQuizPage() {
                             </div>
 
                             <div className="score-grid-8">
-                              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+                              {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
                                 const active = currentVal === n;
                                 return (
                                   <button
@@ -1147,8 +1149,8 @@ export default function DetailedQuizPage() {
                   }}
                 >
                   {radarZoomMode === "full"
-                    ? `🔍 雷達圖放大至 1–${reportData.autoRadarMax}`
-                    : "📏 切回 DUPR 全刻度 1–8"}
+                    ? `🔍 雷達圖放大至 0–${reportData.autoRadarMax}`
+                    : "📏 切回 DUPR 全刻度 0–8"}
                 </button>
                 <button
                   type="button"
@@ -1206,7 +1208,7 @@ export default function DetailedQuizPage() {
               >
                 <div>
                   <div style={{ fontSize: "12px", fontWeight: "700", opacity: 0.85, marginBottom: "4px" }}>
-                    匹克球個人技術雷達報告（DUPR 1–8 制）・{todayLabel}
+                    匹克球個人技術雷達報告（0–7 熟練度制）・{todayLabel}
                   </div>
                   <div style={{ fontSize: "24px", fontWeight: "900", letterSpacing: "0.3px" }}>
                     {playerName.trim() ? `${playerName.trim()} 的技術檔案` : "我的匹克球技術檔案"}
@@ -1284,7 +1286,7 @@ export default function DetailedQuizPage() {
                   >
                     <div style={{ fontSize: "11px", opacity: 0.9, fontWeight: "700" }}>正手均分</div>
                     <div style={{ fontSize: "20px", fontWeight: "900", marginTop: "2px" }}>
-                      {reportData.fhAvg > 0 ? reportData.fhAvg.toFixed(2) : "—"}
+                      {reportData.fhAvg !== null ? reportData.fhAvg.toFixed(2) : "—"}
                     </div>
                   </div>
 
@@ -1300,7 +1302,7 @@ export default function DetailedQuizPage() {
                   >
                     <div style={{ fontSize: "11px", opacity: 0.9, fontWeight: "700" }}>反手均分</div>
                     <div style={{ fontSize: "20px", fontWeight: "900", marginTop: "2px" }}>
-                      {reportData.bhAvg > 0 ? reportData.bhAvg.toFixed(2) : "—"}
+                      {reportData.bhAvg !== null ? reportData.bhAvg.toFixed(2) : "—"}
                     </div>
                   </div>
                 </div>
@@ -1333,7 +1335,7 @@ export default function DetailedQuizPage() {
             <div className="radar-grid">
               <RadarChart
                 title="七大技術面向雷達圖"
-                subtitle={`目前刻度：1.0 – ${effectiveRadarMax}.0（DUPR 級距）`}
+                subtitle={`目前刻度：0 – ${effectiveRadarMax}.0（0–7 分熟練度）`}
                 maxVal={effectiveRadarMax}
                 size={360}
                 labelRadiusOffset={30}
@@ -1353,7 +1355,7 @@ export default function DetailedQuizPage() {
 
               <RadarChart
                 title="12 組正反手對照雷達圖"
-                subtitle={`藍線＝正手 / 紅線＝反手（刻度 1.0 – ${effectiveRadarMax}.0）`}
+                subtitle={`藍線＝正手 / 紅線＝反手（刻度 0 – ${effectiveRadarMax}.0）`}
                 maxVal={effectiveRadarMax}
                 size={360}
                 labelRadiusOffset={28}
