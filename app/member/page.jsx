@@ -143,47 +143,52 @@ export default function MemberPage() {
                       <button type="button" className="skill-chip-btn" data-value="pro">競技 (3.5+)</button>
                     </div>
                   </div>
-                  <div className="modern-input-group" style={{ gridColumn: "1 / -1", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "12px" }}>
-                    <label htmlFor="profileDuprId" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "4px", marginBottom: "8px" }}>
-                      <span>🏆 DUPR 官方積分綁定 <span style={{ fontSize: "11px", color: "#64748b", fontWeight: "normal" }}>（輸入 6 碼 ID 自動查分；若尚無積分 NR 則顯示自評程度）</span></span>
-                    </label>
-                    <input type="hidden" id="profileDuprRating" />
-                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-                      <input
-                        id="profileDuprId"
-                        className="modern-text-input"
-                        style={{ flex: "1", minWidth: "160px", background: "#ffffff", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: "800" }}
-                        placeholder="輸入 6 碼 DUPR ID (例如 WMLGQQ)"
-                        maxLength={12}
-                      />
-                      <button
-                        type="button"
-                        id="syncDuprBtn"
-                        className="btn-secondary"
-                        style={{ height: "40px", padding: "0 14px", fontSize: "12.5px", fontWeight: "800", whiteSpace: "nowrap", background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe" }}
-                      >
-                        🔗 綁定 / 同步
-                      </button>
-                      <button
-                        type="button"
-                        id="unbindDuprBtn"
-                        className="btn-secondary"
-                        style={{ display: "none", height: "40px", padding: "0 12px", fontSize: "12px", fontWeight: "700", whiteSpace: "nowrap", background: "#fff1f2", color: "#e11d48", border: "1px solid #fecdd3" }}
-                      >
-                        解除
-                      </button>
-                    </div>
-                    <div
-                      id="profileDuprStatusBadge"
-                      style={{ marginTop: "8px", fontSize: "12px", fontWeight: "700", color: "#64748b", background: "#f1f5f9", padding: "6px 10px", borderRadius: "8px" }}
-                    >
-                      尚未綁定 DUPR ID（報名名單將顯示上方的預設程度等級）
-                    </div>
-                  </div>
                 </div>
-                <button className="btn-primary save-profile-btn" type="submit">儲存修改</button>
+                <button className="btn-primary save-profile-btn" type="submit">儲存基本資料</button>
               </form>
               <div id="profileMessage" className="message" style={{ marginTop: "8px" }}></div>
+
+              {/* Independent DUPR Binding Section (decoupled from basic profile save) */}
+              <div style={{ marginTop: "20px", paddingTop: "18px", borderTop: "1px dashed #e2e8f0" }}>
+                <div className="modern-input-group" style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "12px" }}>
+                  <label htmlFor="profileDuprId" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "4px", marginBottom: "8px" }}>
+                    <span>🏆 DUPR 官方積分綁定 <span style={{ fontSize: "11px", color: "#64748b", fontWeight: "normal" }}>（獨立設定：輸入 6 碼 ID 點擊綁定自動查分，不影響上方基本資料儲存）</span></span>
+                  </label>
+                  <input type="hidden" id="profileDuprRating" />
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                    <input
+                      id="profileDuprId"
+                      className="modern-text-input"
+                      style={{ flex: "1", minWidth: "160px", background: "#ffffff", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: "800" }}
+                      placeholder="輸入 6 碼 DUPR ID (例如 WMLGQQ)"
+                      maxLength={12}
+                    />
+                    <button
+                      type="button"
+                      id="syncDuprBtn"
+                      className="btn-secondary"
+                      style={{ height: "40px", padding: "0 14px", fontSize: "12.5px", fontWeight: "800", whiteSpace: "nowrap", background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe" }}
+                    >
+                      🔗 綁定 / 同步
+                    </button>
+                    <button
+                      type="button"
+                      id="unbindDuprBtn"
+                      className="btn-secondary"
+                      style={{ display: "none", height: "40px", padding: "0 12px", fontSize: "12px", fontWeight: "700", whiteSpace: "nowrap", background: "#fff1f2", color: "#e11d48", border: "1px solid #fecdd3" }}
+                    >
+                      解除
+                    </button>
+                  </div>
+                  <div
+                    id="profileDuprStatusBadge"
+                    style={{ marginTop: "8px", fontSize: "12px", fontWeight: "700", color: "#64748b", background: "#f1f5f9", padding: "6px 10px", borderRadius: "8px" }}
+                  >
+                    尚未綁定 DUPR ID（報名名單將顯示上方的預設程度等級）
+                  </div>
+                  <div id="duprMessage" className="message" style={{ marginTop: "8px" }}></div>
+                </div>
+              </div>
             </div>
 
             {/* 4 Feature Tabs (Matching Mobile App Logic) */}

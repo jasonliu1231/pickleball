@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 import { supabase, getSupabaseAdmin } from "@/lib/supabase";
 import { sendExpoPush, normalizePhone, fetchTokensForUser } from "@/lib/line";
 import { logBatchUserNotifications } from "@/lib/userNotifications";
+import { keepAliveDuprSession } from "@/lib/dupr";
 
 /**
  * 取得台北時間 (UTC+8) 的日期字串 YYYY-MM-DD
@@ -45,6 +46,17 @@ async function handleDaily8pmReminder(request) {
   const isTest = searchParams.get("test") === "1" || searchParams.get("test_admin") === "1";
 
   try {
+    // 0. 順便檢查並提前續期 DUPR 系統 Cookie（獨立執行，不影響推播提醒）
+    let duprKeepalive = null;
+    try {
+      duprKeepalive = await keepAliveDuprSession(client);
+      if (!duprKeepalive?.ok) {
+        console.warn("[Cron:Daily8pmReminder] DUPR keepalive warning:", duprKeepalive);
+      }
+    } catch (duprErr) {
+      console.warn("[Cron:Daily8pmReminder] DUPR keepalive exception:", duprErr);
+    }
+
     // 1. 計算明天的星期幾 (0=週日, 1=週一, ..., 6=週六)
     const [tY, tM, tD] = tomorrowKey.split("-").map(Number);
     const tomorrowWeekday = new Date(tY, tM - 1, tD).getDay();
@@ -93,6 +105,7 @@ async function handleDaily8pmReminder(request) {
         tomorrow_date: tomorrowKey,
         meetups_count: 0,
         notified_users_count: 0,
+        dupr_keepalive: duprKeepalive,
       });
     }
 
@@ -279,6 +292,7 @@ async function handleDaily8pmReminder(request) {
       app_push_messages_count: pushMessages.length,
       recipients: isTest ? notifiedRecipients : undefined,
       push_result: pushResult,
+      dupr_keepalive: duprKeepalive,
     });
   } catch (error) {
     console.error("[Cron:Daily8pmReminder] Fatal error:", error);

@@ -6733,46 +6733,19 @@ async function handleUpdateProfile(e) {
   const phone = rawPhone ? cleanPhone(rawPhone) : (currentSystemMember.phone || "");
   const skill_level = $("profileSkillLevel")?.value || "beginner";
   const is_beginner = (skill_level === "first_time" || skill_level === "beginner");
-  const rawDuprId = $("profileDuprId") ? $("profileDuprId").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
   const msgEl = $("profileMessage");
   if (phone && !validatePhone(phone)) return setMessage(msgEl, "手機格式不正確", false);
 
   try {
     setMessage(msgEl, "更新中...", true);
 
-    let parsedDupr = null;
-    if (rawDuprId) {
-      // 自動透過 DUPR ID 查詢雙打分數（若為 NR 則 rating 為 null，名單顯示自評程度）
-      try {
-        const syncRes = await fetch("/api/dupr-sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: currentSystemMember?.id || currentUser.id,
-            dupr_id: rawDuprId,
-            action: "lookup"
-          })
-        });
-        const syncData = await syncRes.json();
-        if (syncRes.ok && syncData.ok) {
-          parsedDupr = syncData.rating ?? null;
-        } else if (syncRes.status === 404) {
-          return setMessage(msgEl, syncData.error || `查無 DUPR ID「${rawDuprId}」`, false);
-        }
-      } catch (e) {
-        const curRating = Number(currentSystemMember?.rating);
-        parsedDupr = (!isNaN(curRating) && curRating > 0 && curRating <= 10) ? curRating : null;
-      }
-    }
-
+    // 基本資料儲存與 DUPR 綁定完全獨立，不觸發 /api/dupr-sync，也不覆寫 rating / dupr_id
     const updatePayload = {
       name: effectiveName,
       display_name: customDisplayName,
       phone,
       skill_level,
       is_beginner,
-      rating: parsedDupr,
-      dupr_id: rawDuprId || null,
       updated_at: new Date().toISOString()
     };
 
@@ -6783,9 +6756,8 @@ async function handleUpdateProfile(e) {
       .select()
       .single();
 
-    if (error && (error.message?.includes("display_name") || error.message?.includes("dupr_id"))) {
-      if (error.message?.includes("display_name")) delete updatePayload.display_name;
-      if (error.message?.includes("dupr_id")) delete updatePayload.dupr_id;
+    if (error && error.message?.includes("display_name")) {
+      delete updatePayload.display_name;
       const res = await client
         .from("users")
         .update(updatePayload)
@@ -6805,9 +6777,7 @@ async function handleUpdateProfile(e) {
           phone,
           name: effectiveName,
           display_name: customDisplayName,
-          skill_level,
-          rating: parsedDupr,
-          dupr_id: rawDuprId || null
+          skill_level
         })
       });
       const mergeData = await mergeRes.json();
@@ -6818,10 +6788,16 @@ async function handleUpdateProfile(e) {
     }
 
     if (error) throw error;
-    currentSystemMember = { ...data, dupr_id: rawDuprId || null, rating: parsedDupr, nickname: data.name, display_name: customDisplayName, line_name: currentSystemMember.line_name };
+    currentSystemMember = {
+      ...currentSystemMember,
+      ...data,
+      nickname: data.name,
+      display_name: customDisplayName,
+      line_name: currentSystemMember.line_name
+    };
     updateDuprStatusBadge(currentSystemMember.dupr_id, currentSystemMember.rating);
 
-    setMessage(msgEl, "個人資料更新成功！", true);
+    setMessage(msgEl, "基本資料更新成功！", true);
     toggleAuthView(true);
     loadMemberDashboard();
   } catch (err) {
@@ -7122,12 +7098,18 @@ $("deleteAccountBtn")?.addEventListener("click", async () => {
 $("lineLoginBtn")?.addEventListener("click", handleLineLogin);
 $("authForm")?.addEventListener("submit", handleAuthSubmit);
 $("updateProfileForm")?.addEventListener("submit", handleUpdateProfile);
+$("profileDuprId")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    $("syncDuprBtn")?.click();
+  }
+});
 $("syncDuprBtn")?.addEventListener("click", async () => {
   if (!currentSystemMember?.id) return alert("請先登入會員");
   const duprIdVal = $("profileDuprId")?.value?.trim()?.toUpperCase()?.replace(/[^A-Z0-9]/g, "");
   if (!duprIdVal) return alert("請先輸入您的 6 碼 DUPR ID (例如 WMLGQQ)");
   const btn = $("syncDuprBtn");
-  const msgEl = $("profileMessage");
+  const msgEl = $("duprMessage") || $("profileMessage");
   try {
     if (btn) {
       btn.disabled = true;
@@ -7144,7 +7126,7 @@ $("syncDuprBtn")?.addEventListener("click", async () => {
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
-      throw new Error(data.error || "無法完成 DUPR 綁定，請確認 ID 是否正確");
+      throw new Error(data.error || "無法完成 DUPR 綁定，請稍後再試");
     }
     if ($("profileDuprId")) $("profileDuprId").value = data.dupr_id || duprIdVal;
     if ($("profileDuprRating")) {
@@ -7166,7 +7148,7 @@ $("syncDuprBtn")?.addEventListener("click", async () => {
 $("unbindDuprBtn")?.addEventListener("click", async () => {
   if (!currentSystemMember?.id) return;
   if (!confirm("確定要解除 DUPR 綁定嗎？解除後報名名單將恢復顯示您的自評程度。")) return;
-  const msgEl = $("profileMessage");
+  const msgEl = $("duprMessage") || $("profileMessage");
   try {
     const res = await fetch("/api/dupr-sync", {
       method: "POST",

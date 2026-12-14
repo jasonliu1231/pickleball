@@ -1,204 +1,13 @@
 export const runtime = "nodejs";
 
 import { supabase, getSupabaseAdmin } from "@/lib/supabase";
-
-let cachedDuprSession = null;
-let cachedDuprSessionExpiry = 0;
-
-async function getDuprAuthMaterial(client, forceRefresh = false) {
-  const now = Date.now();
-  if (!forceRefresh && cachedDuprSession && now < cachedDuprSessionExpiry) {
-    return cachedDuprSession;
-  }
-
-  // 1. Read persisted DUPR Cookie session (__Host-dupr_at & __Host-dupr_rt) from Supabase
-  try {
-    const db = client || getSupabaseAdmin() || supabase;
-    const { data: sysRow } = await db
-      .from("organizers")
-      .select("id, password_hash")
-      .eq("account", "__dupr_system_session__")
-      .maybeSingle();
-
-    if (sysRow?.password_hash) {
-      const parsed = JSON.parse(sysRow.password_hash);
-      if (parsed?.at) {
-        if (forceRefresh && parsed?.rt) {
-          const refreshed = await refreshDuprCookieSession(db, sysRow.id, parsed.at, parsed.rt);
-          if (refreshed) return refreshed;
-        }
-        const sessionObj = {
-          type: "cookie",
-          at: parsed.at,
-          rt: parsed.rt || "",
-          rowId: sysRow.id
-        };
-        cachedDuprSession = sessionObj;
-        cachedDuprSessionExpiry = now + 10 * 60 * 1000;
-        return sessionObj;
-      }
-    }
-  } catch (e) {
-    console.warn("Failed to load DUPR session from DB:", e);
-  }
-
-  if (process.env.DUPR_ACCESS_TOKEN) {
-    return { type: "bearer", token: process.env.DUPR_ACCESS_TOKEN };
-  }
-
-  const clientKey = process.env.DUPR_CLIENT_KEY;
-  const clientSecret = process.env.DUPR_CLIENT_SECRET;
-  const baseUrl = process.env.DUPR_API_BASE_URL || "https://api.dupr.com";
-
-  // 2. Partner Key + Secret Auth
-  if (clientKey && clientSecret) {
-    const encoded = Buffer.from(`${clientKey}:${clientSecret}`).toString("base64");
-    const res = await fetch(`${baseUrl}/auth/v1.0/token`, {
-      method: "POST",
-      headers: {
-        "x-authorization": encoded,
-        "Content-Type": "application/json"
-      }
-    });
-    const data = await res.json();
-    const token = data?.result?.token || data?.result || data?.token;
-    if (res.ok && token && typeof token === "string") {
-      const sessionObj = { type: "bearer", token };
-      cachedDuprSession = sessionObj;
-      cachedDuprSessionExpiry = now + 50 * 60 * 1000;
-      return sessionObj;
-    }
-  }
-
-  return null;
-}
-
-async function refreshDuprCookieSession(db, rowId, oldAt, oldRt) {
-  try {
-    const cookieStr = [
-      oldAt ? `__Host-dupr_at=${oldAt}` : "",
-      oldRt ? `__Host-dupr_rt=${oldRt}` : ""
-    ].filter(Boolean).join("; ");
-
-    const res = await fetch("https://api.dupr.com/auth/v2.0/refresh", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        Cookie: cookieStr,
-        Origin: "https://dashboard.dupr.com",
-        Referer: "https://dashboard.dupr.com/",
-        "X-DUPR-Client-Capabilities": "totp,webauthn"
-      }
-    });
-
-    if (!res.ok) return null;
-
-    const setCookies = res.headers.getSetCookie
-      ? res.headers.getSetCookie()
-      : [res.headers.get("set-cookie")].filter(Boolean);
-
-    const newAt =
-      setCookies
-        .find((c) => c.startsWith("__Host-dupr_at="))
-        ?.split(";")[0]
-        ?.replace("__Host-dupr_at=", "") || oldAt;
-    const newRt =
-      setCookies
-        .find((c) => c.startsWith("__Host-dupr_rt="))
-        ?.split(";")[0]
-        ?.replace("__Host-dupr_rt=", "") || oldRt;
-
-    if (newAt && db && rowId) {
-      await db
-        .from("organizers")
-        .update({
-          password_hash: JSON.stringify({
-            at: newAt,
-            rt: newRt,
-            updated_at: new Date().toISOString()
-          })
-        })
-        .eq("id", rowId);
-    }
-
-    const sessionObj = { type: "cookie", at: newAt, rt: newRt, rowId };
-    cachedDuprSession = sessionObj;
-    cachedDuprSessionExpiry = Date.now() + 10 * 60 * 1000;
-    return sessionObj;
-  } catch (e) {
-    console.warn("DUPR cookie refresh failed:", e);
-    return null;
-  }
-}
-
-async function fetchDuprProfileById(duprId, client, isRetry = false) {
-  const auth = await getDuprAuthMaterial(client, isRetry);
-  if (!auth) {
-    return { ok: false, reason: "no_token" };
-  }
-
-  const baseUrl = process.env.DUPR_API_BASE_URL || "https://api.dupr.com";
-  const headers =
-    auth.type === "cookie"
-      ? {
-          "Content-Type": "application/json; charset=utf-8",
-          Accept: "application/json",
-          Cookie: [
-            auth.at ? `__Host-dupr_at=${auth.at}` : "",
-            auth.rt ? `__Host-dupr_rt=${auth.rt}` : ""
-          ]
-            .filter(Boolean)
-            .join("; "),
-          Origin: "https://dashboard.dupr.com",
-          Referer: "https://dashboard.dupr.com/",
-          "X-DUPR-Client-Capabilities": "totp,webauthn"
-        }
-      : {
-          Authorization: `Bearer ${auth.token}`,
-          "Content-Type": "application/json"
-        };
-
-  // 1. Primary: /player/v1.0/search (returns full player object + ratings)
-  try {
-    const res = await fetch(`${baseUrl}/player/v1.0/search`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        limit: 10,
-        offset: 0,
-        query: duprId,
-        exclude: [],
-        filter: {}
-      })
-    });
-
-    if (res.status === 401 && !isRetry && auth.type === "cookie") {
-      return fetchDuprProfileById(duprId, client, true);
-    }
-
-    if (res.ok) {
-      const json = await res.json();
-      const hits = json?.result?.hits || json?.result || [];
-      const exact = (Array.isArray(hits) ? hits : []).find(
-        (h) => String(h.duprId || "").toUpperCase() === duprId.toUpperCase()
-      );
-      if (exact) {
-        return { ok: true, player: exact };
-      }
-      return { ok: false, reason: "not_found" };
-    }
-  } catch (e) {
-    console.warn("DUPR v1.0/search lookup failed:", e);
-  }
-
-  return { ok: false, reason: "not_found" };
-}
+import { fetchDuprProfileById } from "@/lib/dupr";
 
 export async function POST(request) {
   try {
     const client = getSupabaseAdmin() || supabase;
     const body = await request.json();
-    const { user_id, dupr_id, manual_rating, action } = body;
+    const { user_id, dupr_id, action } = body;
 
     if (!user_id) {
       return Response.json({ ok: false, error: "請先登入會員帳號" }, { status: 401 });
@@ -256,28 +65,32 @@ export async function POST(request) {
       return Response.json(
         {
           ok: false,
+          code: "DUPR_NOT_FOUND",
           error: `查無 DUPR ID「${cleanDuprId}」，請確認您的 6 碼 ID 是否正確。`
         },
         { status: 404 }
       );
+    } else if (lookup.reason === "auth_expired" || lookup.reason === "no_token") {
+      return Response.json(
+        {
+          ok: false,
+          code: "DUPR_SESSION_EXPIRED",
+          error: "DUPR 官方查分服務憑證已過期，暫時無法驗證與同步分數，請通知管理員重新授權後再試。"
+        },
+        { status: 503 }
+      );
     } else {
-      // 若暫時無法連線 DUPR 或無憑證，保留資料庫既有 rating，避免把既有分數覆蓋成 null
-      const { data: existingUser } = await client
-        .from("users")
-        .select("rating")
-        .eq("id", user_id)
-        .maybeSingle();
-      const existingNum = Number(existingUser?.rating);
-      if (!isNaN(existingNum) && existingNum >= 1.0 && existingNum <= 8.5) {
-        finalRating = existingNum;
-        isNr = false;
-      } else {
-        finalRating = null;
-        isNr = true;
-      }
+      return Response.json(
+        {
+          ok: false,
+          code: "DUPR_UPSTREAM_ERROR",
+          error: "目前無法連線至 DUPR 官方查分服務，請稍後再試。"
+        },
+        { status: 503 }
+      );
     }
 
-    // 3. 寫入 users 資料表（不連動修改 skill_level 程度自評）
+    // 3. 寫入 users 資料表（僅更新 DUPR 欄位，不動基本資料與自評程度）
     const updatePayload = {
       rating: finalRating,
       dupr_id: cleanDuprId,
