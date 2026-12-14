@@ -4,14 +4,14 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 
 const DUPR_SCORE_GUIDE = [
-  { score: 1, tag: "1.0+", short: "新手起步", desc: "剛接觸或尚未練過此項，實戰易失誤" },
-  { score: 2, tag: "2.0+", short: "初階入門", desc: "能打過網，但方向、深度與高度仍不穩" },
-  { score: 3, tag: "3.0+", short: "中階穩定", desc: "一般球敘可穩定執行，開始有落點概念" },
-  { score: 4, tag: "4.0+", short: "進階實戰", desc: "控球精準、低失誤，能主動創造優勢" },
-  { score: 5, tag: "5.0+", short: "競技高手", desc: "高強度對抗游刃有餘，穩定製造得分" },
-  { score: 6, tag: "6.0+", short: "頂尖公開", desc: "接近職業水準，球速、旋轉與穩定度兼具" },
-  { score: 7, tag: "7.0+", short: "職業巡迴", desc: "職業賽場主力等級，高壓執行極度精準" },
-  { score: 8, tag: "8.0", short: "世界頂尖", desc: "世界頂尖職業選手滿級標準" },
+  { score: 1, tag: "Lv.1", short: "尚未接觸", desc: "還沒練過或幾乎不會使用這項技術" },
+  { score: 2, tag: "Lv.2", short: "初學摸索", desc: "了解基本動作，偶爾成功但失誤率偏高" },
+  { score: 3, tag: "Lv.3", short: "基本過網", desc: "定點或慢速來球能打出來，實戰仍不穩" },
+  { score: 4, tag: "Lv.4", short: "漸趨穩定", desc: "一般球敘對打能穩定執行，少有低級失誤" },
+  { score: 5, tag: "Lv.5", short: "實戰熟練", desc: "能穩定控制方向與落點，成為常用武器" },
+  { score: 6, tag: "Lv.6", short: "精準控球", desc: "具備速度、深度或旋轉變化，能主動施壓" },
+  { score: 7, tag: "Lv.7", short: "高壓穩定", desc: "快速對抗或關鍵分下仍能精準穩定執行" },
+  { score: 8, tag: "Lv.8", short: "爐火純青", desc: "動作隱蔽、隨心所欲，失誤極低且具威脅" },
 ];
 
 const CATEGORIES = [
@@ -139,8 +139,8 @@ const ALL_ITEMS = CATEGORIES.flatMap((cat) =>
   cat.items.map((item) => ({ ...item, categoryId: cat.id, categoryName: cat.name }))
 );
 
-function getRecommendedTier(duprAvg) {
-  if (duprAvg < 2.0) {
+function getRecommendedTier(avgScore) {
+  if (avgScore < 2.2) {
     return {
       tier: "需教學 (<2.0)",
       desc: "建議先從發球、接發球穩定度與基本規則站位打好基礎。",
@@ -149,7 +149,7 @@ function getRecommendedTier(duprAvg) {
       border: "#fde68a",
     };
   }
-  if (duprAvg < 2.5) {
+  if (avgScore < 3.0) {
     return {
       tier: "初階 (2.0 - 2.5)",
       desc: "已具備基本來回能力，可重點練習網前小球穩定度與雙打同步上網。",
@@ -158,48 +158,39 @@ function getRecommendedTier(duprAvg) {
       border: "#a7f3d0",
     };
   }
-  if (duprAvg < 2.75) {
+  if (avgScore < 3.8) {
     return {
       tier: "中階 (2.5 - 2.75)",
-      desc: "基礎對打穩定，建議開始強化第三拍吊球（Drop）與中場卸力重置。",
+      desc: "基礎對打漸趨穩定，建議開始強化第三拍吊球（Drop）與中場卸力重置。",
       color: "#2563eb",
       bg: "#eff6ff",
       border: "#bfdbfe",
     };
   }
-  if (duprAvg < 3.0) {
+  if (avgScore < 4.6) {
     return {
       tier: "中階+ (2.75 - 3.0)",
-      desc: "能進行多拍網前拉鋸，補強弱側反手與快球反擊即可跨入進階！",
+      desc: "多項技術已達穩定水準，補強弱側反手與快球反擊即可跨入進階！",
       color: "#4f46e5",
       bg: "#eef2ff",
       border: "#c7d2fe",
     };
   }
-  if (duprAvg < 3.5) {
+  if (avgScore < 5.6) {
     return {
       tier: "進階 (3.0 - 3.5)",
-      desc: "技術全面且具備戰術意識，可精進凌空變線、落點壓迫與關鍵分穩定度。",
+      desc: "各項技術實戰熟練且具備控球意識，可精進凌空變線、落點壓迫與關鍵分穩定度。",
       color: "#7c3aed",
       bg: "#faf5ff",
       border: "#e9d5ff",
     };
   }
-  if (duprAvg < 4.5) {
-    return {
-      tier: "競技 (3.5 - 4.5)",
-      desc: "攻守轉換與進階技巧成熟，適合挑戰高強度對抗與分級賽事！",
-      color: "#e11d48",
-      bg: "#fff1f2",
-      border: "#fecdd3",
-    };
-  }
   return {
-    tier: "公開賽 / 職業級 (4.5+)",
-    desc: "各項技術已達高階競技與公開賽水準，持續打磨關鍵分執行力！",
-    color: "#9f1239",
-    bg: "#ffe4e6",
-    border: "#fda4af",
+    tier: "競技 (3.5+)",
+    desc: "各項技術控球精準、高壓穩定度極佳，適合挑戰高強度對抗與分級賽事！",
+    color: "#e11d48",
+    bg: "#fff1f2",
+    border: "#fecdd3",
   };
 }
 
@@ -653,7 +644,7 @@ export default function DetailedQuizPage() {
             📊 匹克球個人技術精細自評表（DUPR 1–8 制）
           </h1>
           <p style={{ fontSize: "13.5px", color: "#64748b", margin: 0, lineHeight: "1.6" }}>
-            直接以 DUPR 1.0–8.0 級距逐項評估正反手技術，自動算出估算 DUPR、雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
+            依各項技術的實戰熟練度打 1–8 分（對齊 DUPR 1–8 刻度），自動產生雙雷達圖與強弱項分析（純本機運算，結果可直接截圖留存）。
           </p>
         </div>
 
@@ -759,7 +750,7 @@ export default function DetailedQuizPage() {
                   marginBottom: "8px",
                 }}
               >
-                DUPR 1–8 評分尺規參考（直接對齊 DUPR 級距；再點一次已選分數可取消／略過）：
+                技術熟練度 1–8 評分尺規（對齊 DUPR 1–8 刻度；再點一次已選分數可取消／略過）：
               </div>
               <div
                 style={{
@@ -839,7 +830,7 @@ export default function DetailedQuizPage() {
                   項（{progressPct}%）
                   {answeredCount > 0 && (
                     <span style={{ marginLeft: "10px", color: "#4f46e5", fontSize: "13px" }}>
-                      目前估算 DUPR：<strong>{reportData.overallAvg.toFixed(2)}</strong>
+                      目前綜合均分：<strong>{reportData.overallAvg.toFixed(2)} / 8</strong>
                     </span>
                   )}
                 </div>
@@ -1252,7 +1243,7 @@ export default function DetailedQuizPage() {
                       minWidth: "100px",
                     }}
                   >
-                    <div style={{ fontSize: "11px", opacity: 0.85, fontWeight: "700" }}>自評估算 DUPR</div>
+                    <div style={{ fontSize: "11px", opacity: 0.85, fontWeight: "700" }}>綜合熟練均分</div>
                     <div style={{ fontSize: "24px", fontWeight: "900", marginTop: "2px" }}>
                       {reportData.overallAvg.toFixed(2)}
                       <span style={{ fontSize: "12px", opacity: 0.75 }}>/8</span>
