@@ -1,0 +1,1624 @@
+/* ============================================================================
+   🎄 聖誕命運卡挑戰賽｜獨立單頁電子邀請函樣式
+   ============================================================================ */
+
+/* 獨立單頁模式：隱藏全站頂部導覽列與頁尾，解除預設容器限制 */
+body:has(.xmas-root),
+body.xmas-standalone-body {
+  background: #071326 !important;
+  background-image: none !important;
+  color: #f8fafc !important;
+  overflow-x: hidden !important;
+}
+
+body:has(.xmas-root) .topbar,
+body:has(.xmas-root) .footer,
+body.xmas-standalone-body .topbar,
+body.xmas-standalone-body .footer {
+  display: none !important;
+}
+
+body:has(.xmas-root) .page,
+body.xmas-standalone-body .page {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* ----------------------------------------------------------------------------
+   主背景與聖誕夜空氛圍
+   ---------------------------------------------------------------------------- */
+.xmas-root {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(220, 38, 38, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 84% 18%, rgba(16, 185, 129, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 50% 45%, rgba(30, 64, 175, 0.25) 0%, transparent 58%),
+    radial-gradient(circle at 80% 85%, rgba(245, 158, 11, 0.14) 0%, transparent 45%),
+    linear-gradient(180deg, #061224 0%, #0b1f3f 42%, #0a1a33 78%, #06101f 100%);
+  color: #f8fafc;
+  overflow-x: hidden;
+  font-family: 'Noto Sans TC', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* 飄雪層 */
+.xmas-snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.xmas-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(224, 242, 254, 0.45) 65%, transparent 100%);
+  filter: blur(0.3px);
+  animation-name: xmasSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes xmasSnowFall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--flake-opacity, 0.75);
+  }
+  50% {
+    transform: translate3d(var(--flake-drift, 24px), 52vh, 0) rotate(180deg);
+  }
+  90% {
+    opacity: var(--flake-opacity, 0.75);
+  }
+  100% {
+    transform: translate3d(calc(var(--flake-drift, 24px) * -0.6), 106vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* 頂部聖誕燈串 */
+.xmas-lights-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 30;
+  padding: 0 8px;
+}
+
+.xmas-lights-bar::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 12px;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+}
+
+.xmas-bulb {
+  position: relative;
+  width: 10px;
+  height: 14px;
+  margin-top: 10px;
+  border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+  animation: xmasTwinkle 2.4s ease-in-out infinite alternate;
+}
+
+.xmas-bulb::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 2px;
+  width: 6px;
+  height: 4px;
+  border-radius: 2px 2px 0 0;
+  background: #334155;
+}
+
+.xmas-bulb-gold {
+  background: #fde047;
+  box-shadow: 0 0 12px 3px rgba(253, 224, 71, 0.75);
+}
+
+.xmas-bulb-red {
+  background: #f87171;
+  box-shadow: 0 0 12px 3px rgba(248, 113, 113, 0.75);
+}
+
+.xmas-bulb-green {
+  background: #34d399;
+  box-shadow: 0 0 12px 3px rgba(52, 211, 153, 0.75);
+}
+
+.xmas-bulb-ice {
+  background: #7dd3fc;
+  box-shadow: 0 0 12px 3px rgba(125, 211, 252, 0.75);
+}
+
+@keyframes xmasTwinkle {
+  0% {
+    opacity: 0.42;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* 彩紙爆發特效 */
+.xmas-confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  overflow: hidden;
+}
+
+.xmas-confetti-piece {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: var(--c-w, 9px);
+  height: var(--c-h, 14px);
+  border-radius: var(--c-r, 2px);
+  background: var(--c-bg, #facc15);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+  animation: xmasConfettiBurst var(--c-dur, 1.5s) cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+
+@keyframes xmasConfettiBurst {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.4);
+    opacity: 1;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--c-tx, 0px), var(--c-ty, -180px), 0) rotate(var(--c-rot, 540deg)) scale(1);
+    opacity: 0;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   階段一：3D 開信封動畫舞台
+   ---------------------------------------------------------------------------- */
+.xmas-envelope-stage {
+  position: relative;
+  z-index: 20;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 20px 36px;
+  text-align: center;
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+.xmas-envelope-stage.is-fading {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.xmas-intro-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 20px rgba(250, 204, 21, 0.15);
+}
+
+.xmas-intro-heading {
+  font-size: clamp(24px, 6vw, 34px);
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  text-shadow: 0 4px 24px rgba(250, 204, 21, 0.25);
+  margin-bottom: 8px;
+}
+
+.xmas-intro-sub {
+  font-size: 14.5px;
+  color: #cbd5e1;
+  margin-bottom: 34px;
+  max-width: 340px;
+}
+
+/* 3D 信封主體 */
+.xmas-envelope-wrap {
+  position: relative;
+  width: min(340px, 88vw);
+  height: 226px;
+  perspective: 1100px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: xmasFloat 3.4s ease-in-out infinite;
+  margin-bottom: 28px;
+}
+
+.xmas-envelope-wrap.is-opening {
+  animation: none;
+}
+
+@keyframes xmasFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.xmas-envelope-glow {
+  position: absolute;
+  inset: -18px;
+  border-radius: 28px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.28) 0%, rgba(220, 38, 38, 0.18) 45%, transparent 72%);
+  filter: blur(14px);
+  z-index: 0;
+  transition: opacity 0.4s ease, transform 0.5s ease;
+}
+
+.xmas-envelope-wrap:hover .xmas-envelope-glow {
+  transform: scale(1.06);
+  opacity: 1;
+}
+
+/* 信封背板 */
+.xmas-env-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #7f1d1d 0%, #581111 100%);
+  box-shadow:
+    0 24px 55px rgba(0, 0, 0, 0.55),
+    0 0 0 1.5px rgba(253, 224, 71, 0.45);
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* 內層抽出卡片 */
+.xmas-env-letter {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  height: 196px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf5 0%, #fef3c7 100%);
+  border: 2px solid #d97706;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  color: #7c2d12;
+  z-index: 2;
+  transform: translateY(0);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.9s ease;
+}
+
+.xmas-env-letter::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed rgba(180, 83, 9, 0.45);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.xmas-envelope-wrap.is-opening .xmas-env-letter {
+  transform: translateY(-136px) scale(1.04);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+  z-index: 5;
+}
+
+.xmas-letter-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.1);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.xmas-letter-title {
+  font-size: 20px;
+  font-weight: 900;
+  color: #991b1b;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.xmas-letter-meta {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.xmas-letter-divider {
+  width: 48px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #d97706, transparent);
+  margin: 10px 0;
+}
+
+.xmas-letter-desc {
+  font-size: 12px;
+  color: #78350f;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+/* 信封正面口袋（左右與底三角） */
+.xmas-env-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.xmas-env-pocket-left {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+  clip-path: polygon(0 0, 52% 54%, 0 100%);
+}
+
+.xmas-env-pocket-right {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(225deg, #b91c1c 0%, #881313 100%);
+  clip-path: polygon(100% 0, 48% 54%, 100% 100%);
+}
+
+.xmas-env-pocket-bottom {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 75%, #7f1d1d 100%);
+  clip-path: polygon(0 100%, 50% 46%, 100% 100%);
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+
+.xmas-env-trim {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  border: 2px solid rgba(253, 224, 71, 0.58);
+  box-shadow: inset 0 0 0 4px rgba(127, 29, 29, 0.35);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* 3D 翻蓋信封蓋 */
+.xmas-env-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 132px;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 6;
+}
+
+.xmas-envelope-wrap.is-opening .xmas-env-flap {
+  transform: rotateX(180deg);
+  z-index: 1;
+}
+
+.xmas-env-flap-shape {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #dc2626 0%, #b91c1c 62%, #991b1b 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.xmas-env-flap-goldline {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(253, 224, 71, 0.75) 0%, rgba(253, 224, 71, 0.25) 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%, 50% 96%, 97% 2%, 3% 2%, 50% 96%, 50% 100%);
+  pointer-events: none;
+}
+
+/* 金色火漆印章 */
+.xmas-wax-seal {
+  position: absolute;
+  left: 50%;
+  top: 108px;
+  transform: translate(-50%, -50%);
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fef08a 0%, #eab308 42%, #b45309 86%, #78350f 100%);
+  border: 2.5px solid #fef9c3;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.45),
+    0 0 0 6px rgba(250, 204, 21, 0.2),
+    inset 0 2px 6px rgba(255, 255, 255, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 8;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+  animation: xmasSealPulse 2.1s ease-in-out infinite;
+}
+
+.xmas-envelope-wrap.is-opening .xmas-wax-seal {
+  animation: none;
+  transform: translate(-50%, -50%) scale(1.35) rotate(16deg);
+  opacity: 0;
+}
+
+@keyframes xmasSealPulse {
+  0%, 100% {
+    box-shadow:
+      0 8px 22px rgba(0, 0, 0, 0.45),
+      0 0 0 5px rgba(250, 204, 21, 0.22),
+      inset 0 2px 6px rgba(255, 255, 255, 0.65);
+  }
+  50% {
+    box-shadow:
+      0 8px 28px rgba(250, 204, 21, 0.45),
+      0 0 0 12px rgba(250, 204, 21, 0.08),
+      inset 0 2px 6px rgba(255, 255, 255, 0.8);
+  }
+}
+
+.xmas-wax-seal-icon {
+  font-size: 24px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(120, 53, 15, 0.5));
+}
+
+.xmas-wax-seal-text {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #451a03;
+  letter-spacing: 0.08em;
+  margin-top: 2px;
+}
+
+/* 開啟提示按鈕 */
+.xmas-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 28px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #facc15 0%, #f59e0b 55%, #d97706 100%);
+  color: #451a03;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.xmas-open-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 14px 36px rgba(245, 158, 11, 0.55);
+}
+
+.xmas-open-btn:active {
+  transform: scale(0.97);
+}
+
+.xmas-skip-link {
+  margin-top: 16px;
+  background: transparent;
+  color: rgba(203, 213, 225, 0.72);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  transition: color 0.2s ease;
+}
+
+.xmas-skip-link:hover {
+  color: #fde68a;
+}
+
+/* ----------------------------------------------------------------------------
+   階段二：展開後的精緻邀請函主體
+   ---------------------------------------------------------------------------- */
+.xmas-content-shell {
+  position: relative;
+  z-index: 15;
+  width: min(860px, 100%);
+  margin: 0 auto;
+  padding: 52px 16px 72px;
+  animation: xmasContentReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes xmasContentReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Hero 主視覺區塊 */
+.xmas-hero {
+  position: relative;
+  text-align: center;
+  padding: 32px 22px 28px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.2) 0%, transparent 55%),
+    linear-gradient(160deg, rgba(15, 36, 72, 0.88) 0%, rgba(12, 26, 54, 0.92) 100%);
+  border: 1.5px solid rgba(253, 224, 71, 0.35);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.xmas-hero::before {
+  content: "";
+  position: absolute;
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  height: 140px;
+  background: radial-gradient(ellipse, rgba(220, 38, 38, 0.35) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.xmas-hero-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+  border: 1px solid rgba(134, 239, 172, 0.55);
+  color: #ecfdf5;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 6px 18px rgba(21, 128, 61, 0.4);
+  margin-bottom: 14px;
+}
+
+.xmas-hero-title {
+  font-size: clamp(32px, 8.5vw, 52px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde047 48%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 16px rgba(220, 38, 38, 0.48));
+  margin-bottom: 10px;
+}
+
+.xmas-hero-subtitle {
+  font-size: clamp(14.5px, 3.8vw, 17px);
+  color: #e2e8f0;
+  font-weight: 600;
+  max-width: 520px;
+  margin: 0 auto 20px;
+  line-height: 1.65;
+}
+
+.xmas-hero-subtitle strong {
+  color: #fde047;
+}
+
+/* 倒數計時 */
+.xmas-countdown-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.xmas-cd-box {
+  min-width: 58px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(253, 224, 71, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.xmas-cd-num {
+  display: block;
+  font-family: 'Outfit', sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+  color: #fde047;
+  line-height: 1.1;
+}
+
+.xmas-cd-unit {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.xmas-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.xmas-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%);
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 900;
+  border: 1.5px solid rgba(254, 240, 138, 0.65);
+  box-shadow: 0 10px 26px rgba(220, 38, 38, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.xmas-cta-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(220, 38, 38, 0.6);
+}
+
+.xmas-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  font-size: 14.5px;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.xmas-cta-secondary:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+/* ----------------------------------------------------------------------------
+   活動核心資訊 Bento Bar
+   ---------------------------------------------------------------------------- */
+.xmas-info-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 720px) {
+  .xmas-info-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .xmas-info-item:last-child {
+    grid-column: span 2;
+  }
+}
+
+.xmas-info-item {
+  background: rgba(15, 28, 56, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 18px;
+  padding: 14px 12px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.xmas-info-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(253, 224, 71, 0.45);
+}
+
+.xmas-info-icon {
+  font-size: 20px;
+  margin-bottom: 4px;
+  display: block;
+}
+
+.xmas-info-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-bottom: 3px;
+}
+
+.xmas-info-value {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.xmas-info-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fde047;
+  margin-top: 2px;
+}
+
+/* ----------------------------------------------------------------------------
+   命運卡 3D 翻牌互動區
+   ---------------------------------------------------------------------------- */
+.xmas-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.xmas-section-title {
+  font-size: 19px;
+  font-weight: 900;
+  color: #fef08a;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.xmas-section-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.xmas-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 600px) {
+  .xmas-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.xmas-flip-card {
+  perspective: 1000px;
+  height: 186px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.xmas-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.xmas-flip-card.is-flipped .xmas-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.xmas-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 22px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.xmas-flip-red .xmas-flip-front {
+  background: linear-gradient(145deg, #dc2626 0%, #991b1b 70%, #7f1d1d 100%);
+  border: 2px solid rgba(254, 240, 138, 0.65);
+  box-shadow: 0 14px 30px rgba(185, 28, 28, 0.36);
+}
+
+.xmas-flip-red .xmas-flip-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #450a0a 0%, #7f1d1d 100%);
+  border: 2px solid #fde047;
+  box-shadow: 0 14px 30px rgba(185, 28, 28, 0.42);
+}
+
+.xmas-flip-green .xmas-flip-front {
+  background: linear-gradient(145deg, #16a34a 0%, #15803d 70%, #14532d 100%);
+  border: 2px solid rgba(187, 247, 208, 0.65);
+  box-shadow: 0 14px 30px rgba(21, 128, 61, 0.36);
+}
+
+.xmas-flip-green .xmas-flip-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #052e16 0%, #14532d 100%);
+  border: 2px solid #86efac;
+  box-shadow: 0 14px 30px rgba(21, 128, 61, 0.42);
+}
+
+.xmas-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.xmas-card-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fef9c3;
+  letter-spacing: 0.06em;
+}
+
+.xmas-card-emoji {
+  font-size: 28px;
+}
+
+.xmas-card-name {
+  font-size: 23px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.xmas-card-desc {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.xmas-card-flip-cue {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fef08a;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0.9;
+}
+
+/* ----------------------------------------------------------------------------
+   賽制說明 & 活動獎勵（雙欄卡片）
+   ---------------------------------------------------------------------------- */
+.xmas-details-grid {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 720px) {
+  .xmas-details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.xmas-parchment-card {
+  position: relative;
+  border-radius: 24px;
+  padding: 22px 20px;
+  background: linear-gradient(165deg, rgba(255, 251, 235, 0.97) 0%, rgba(254, 243, 199, 0.94) 100%);
+  border: 2px solid #f59e0b;
+  color: #451a03;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+}
+
+.xmas-parchment-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 900;
+  color: #991b1b;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1.5px dashed rgba(180, 83, 9, 0.35);
+}
+
+.xmas-rules-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.xmas-rules-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #431407;
+  font-weight: 600;
+}
+
+.xmas-rule-dot {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 15px;
+}
+
+.xmas-rule-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  margin: 0 3px;
+}
+
+.xmas-prize-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xmas-prize-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+
+.xmas-prize-row.is-champion {
+  background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+  border-color: #d97706;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.2);
+}
+
+.xmas-prize-rank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #7c2d12;
+}
+
+.xmas-prize-amount {
+  font-family: 'Outfit', 'Noto Sans TC', sans-serif;
+  font-size: 17px;
+  font-weight: 900;
+  color: #b91c1c;
+  white-space: nowrap;
+}
+
+/* 聖誕裝扮優惠橫幅 */
+.xmas-discount-banner {
+  position: relative;
+  border-radius: 22px;
+  padding: 18px 22px;
+  margin-bottom: 24px;
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 45%, #166534 100%);
+  border: 2px solid #fde047;
+  box-shadow: 0 14px 36px rgba(185, 28, 28, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+
+.xmas-discount-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.14) 50%, transparent 65%);
+  animation: xmasSheen 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes xmasSheen {
+  0%, 100% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(100%);
+  }
+}
+
+.xmas-discount-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.xmas-discount-icon {
+  font-size: 36px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.xmas-discount-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fef08a;
+  margin-bottom: 3px;
+}
+
+.xmas-discount-sub {
+  font-size: 13.5px;
+  color: #f8fafc;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.xmas-discount-badge {
+  padding: 10px 18px;
+  border-radius: 16px;
+  background: #fde047;
+  color: #7f1d1d;
+  font-size: 19px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+/* ----------------------------------------------------------------------------
+   即時報名名單 + 直接報名區（核心功能）
+   ---------------------------------------------------------------------------- */
+.xmas-booking-section {
+  scroll-margin-top: 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 760px) {
+  .xmas-booking-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+.xmas-glass-panel {
+  border-radius: 26px;
+  padding: 24px 22px;
+  background: rgba(15, 28, 56, 0.86);
+  border: 1.5px solid rgba(253, 224, 71, 0.34);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(14px);
+}
+
+.xmas-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.xmas-panel-title {
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.xmas-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: background 0.2s ease;
+}
+
+.xmas-refresh-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.xmas-refresh-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* 活動選擇器（當日有多場活動時才顯示） */
+.xmas-meetup-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.xmas-switcher-chip {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.xmas-switcher-chip.is-active {
+  background: rgba(250, 204, 21, 0.22);
+  border-color: #facc15;
+  color: #fef08a;
+}
+
+/* 進度條與人數狀態 */
+.xmas-progress-box {
+  background: rgba(6, 18, 36, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 16px;
+  padding: 13px 14px;
+  margin-bottom: 16px;
+}
+
+.xmas-progress-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.xmas-count-main {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.xmas-count-main span {
+  color: #fde047;
+  font-family: 'Outfit', sans-serif;
+  font-size: 18px;
+}
+
+.xmas-status-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.xmas-status-open {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+
+.xmas-status-full {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fcd34d;
+}
+
+.xmas-status-closed {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
+}
+
+.xmas-progress-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.xmas-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e 0%, #facc15 65%, #ef4444 100%);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 名單清單 */
+.xmas-roster-group-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #cbd5e1;
+  margin-bottom: 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xmas-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.xmas-roster-grid::-webkit-scrollbar {
+  width: 5px;
+}
+
+.xmas-roster-grid::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+.xmas-player-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 0;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.xmas-player-chip.is-new {
+  background: rgba(250, 204, 21, 0.2);
+  border-color: #fde047;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.28);
+  animation: xmasChipPop 0.55s ease;
+}
+
+.xmas-player-chip.is-waitlist {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+@keyframes xmasChipPop {
+  0% {
+    transform: scale(0.88);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.xmas-player-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.18);
+  color: #fde047;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.xmas-player-chip.is-waitlist .xmas-player-num {
+  background: rgba(245, 158, 11, 0.25);
+  color: #fcd34d;
+}
+
+.xmas-player-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.xmas-player-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xmas-player-note {
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xmas-empty-roster {
+  text-align: center;
+  padding: 28px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* 報名表單 */
+.xmas-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.xmas-field label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fef08a;
+  margin-bottom: 6px;
+}
+
+.xmas-field-req {
+  color: #f87171;
+  margin-left: 3px;
+}
+
+.xmas-input,
+.xmas-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(6, 18, 36, 0.78);
+  border: 1.5px solid rgba(148, 163, 184, 0.34);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.xmas-input::placeholder,
+.xmas-textarea::placeholder {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.xmas-input:focus,
+.xmas-textarea:focus {
+  border-color: #facc15;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.2);
+}
+
+.xmas-field-hint {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
+.xmas-dress-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(22, 101, 52, 0.35);
+  border: 1px solid rgba(74, 222, 128, 0.42);
+  cursor: pointer;
+  user-select: none;
+}
+
+.xmas-dress-check input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #facc15;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.xmas-dress-check span {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #dcfce7;
+  line-height: 1.4;
+}
+
+.xmas-submit-btn {
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #facc15 0%, #f59e0b 55%, #dc2626 100%);
+  color: #ffffff;
+  font-size: 16.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 26px rgba(234, 88, 12, 0.42);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.xmas-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(234, 88, 12, 0.56);
+}
+
+.xmas-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.xmas-alert {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.xmas-alert-success {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+}
+
+.xmas-alert-error {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+
+.xmas-alert-info {
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #bfdbfe;
+}
+
+/* ----------------------------------------------------------------------------
+   底部工具列與海報預覽燈箱
+   ---------------------------------------------------------------------------- */
+.xmas-footer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.xmas-tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.xmas-tool-pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(253, 224, 71, 0.5);
+  color: #fef08a;
+}
+
+.xmas-footnote {
+  text-align: center;
+  margin-top: 22px;
+  font-size: 12.5px;
+  color: #94a3b8;
+  line-height: 1.7;
+}
+
+/* 海報原圖 Lightbox */
+.xmas-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(2, 6, 23, 0.88);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: xmasFadeIn 0.25s ease;
+}
+
+@keyframes xmasFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.xmas-lightbox-img {
+  max-width: min(560px, 94vw);
+  max-height: 82dvh;
+  border-radius: 18px;
+  border: 2px solid rgba(253, 224, 71, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  object-fit: contain;
+}
+
+.xmas-lightbox-close {
+  margin-top: 16px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.xmas-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
