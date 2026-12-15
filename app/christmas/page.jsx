@@ -4,6 +4,9 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import "./christmas.css";
 
+const ORGANIZER_LINE_ID = "nagic1596";
+const ORGANIZER_LINE_URL = `https://line.me/ti/p/~${ORGANIZER_LINE_ID}`;
+
 const DEFAULT_EVENT_DATE = "2026-12-19";
 const EVENT_START_ISO = "2026-12-19T18:00:00+08:00";
 const COURT_C_THRESHOLD = 30;
@@ -948,6 +951,14 @@ export default function ChristmasInvitationPage() {
     }
   };
 
+  const handleContactOrganizer = () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard.writeText(ORGANIZER_LINE_ID).catch(() => {});
+      }
+    } catch (_) {}
+  };
+
   const handleCopyInviteLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -1166,6 +1177,15 @@ export default function ChristmasInvitationPage() {
               >
                 🖼️ 查看活動海報
               </button>
+              <a
+                href={ORGANIZER_LINE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="xmas-cta-line"
+                onClick={handleContactOrganizer}
+              >
+                💬 聯繫主辦人
+              </a>
             </div>
           </header>
 
@@ -1659,6 +1679,15 @@ export default function ChristmasInvitationPage() {
 
           {/* 7. 分享與實用小工具列 */}
           <footer className="xmas-footer-tools">
+            <a
+              href={ORGANIZER_LINE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="xmas-tool-pill xmas-tool-pill-line"
+              onClick={handleContactOrganizer}
+            >
+              💬 聯繫主辦人
+            </a>
             <button type="button" className="xmas-tool-pill" onClick={handleCopyInviteLink}>
               {copiedLink ? "✅ 已複製邀請函連結！" : "📤 分享邀請函給球友"}
             </button>

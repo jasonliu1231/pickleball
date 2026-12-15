@@ -739,6 +739,28 @@ body.xmas-standalone-body .page {
   transform: translateY(-1px);
 }
 
+.xmas-cta-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+  border: 1.5px solid rgba(134, 239, 172, 0.65);
+  box-shadow: 0 8px 22px rgba(22, 163, 74, 0.36);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.xmas-cta-line:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(22, 163, 74, 0.5);
+  filter: brightness(1.06);
+}
+
 /* ----------------------------------------------------------------------------
    活動核心資訊 Bento Bar
    ---------------------------------------------------------------------------- */
@@ -1588,6 +1610,18 @@ body.xmas-standalone-body .page {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(253, 224, 71, 0.5);
   color: #fef08a;
+}
+
+.xmas-tool-pill-line {
+  background: rgba(22, 163, 74, 0.22);
+  border-color: rgba(74, 222, 128, 0.52);
+  color: #bbf7d0;
+}
+
+.xmas-tool-pill-line:hover {
+  background: rgba(22, 163, 74, 0.38);
+  border-color: #86efac;
+  color: #ffffff;
 }
 
 .xmas-footnote {
