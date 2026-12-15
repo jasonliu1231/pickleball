@@ -1215,7 +1215,6 @@ export default function ChristmasInvitationPage() {
           <section aria-label="命運卡雙重機制介紹">
             <div className="xmas-section-head">
               <h2 className="xmas-section-title">🃏 聖誕命運卡・點擊翻牌搶先看</h2>
-              <span className="xmas-section-hint">點擊卡片翻面</span>
             </div>
 
             <div className="xmas-cards-grid">
