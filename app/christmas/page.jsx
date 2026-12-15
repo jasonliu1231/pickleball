@@ -1297,7 +1297,7 @@ export default function ChristmasInvitationPage() {
                       <span className="xmas-card-emoji">🎁</span>
                     </div>
                     <div className="xmas-card-desc">
-                      關鍵時刻啟動聖誕驚喜 Buff！分數加倍、神祕增益或趣味換位，笑聲與尖叫聲不斷，絕對是最歡樂的聖誕匹克球之夜！
+                      關鍵時刻啟動聖誕驚喜 Buff！分數加倍或神祕增益效果，讓每一場都笑聲不斷、變數滿滿，絕對是最歡樂的聖誕匹克球之夜！
                     </div>
                     <div className="xmas-card-flip-cue">↺ 點擊翻回正面</div>
                   </div>
