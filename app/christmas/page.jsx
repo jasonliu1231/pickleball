@@ -6,6 +6,8 @@ import "./christmas.css";
 
 const DEFAULT_EVENT_DATE = "2026-12-19";
 const EVENT_START_ISO = "2026-12-19T18:00:00+08:00";
+const COURT_C_THRESHOLD = 30;
+const COURT_C_DEADLINE_ISO = "2026-12-17T00:00:00+08:00"; // 2026/12/16 (三) 晚上 12:00
 
 // 固定飄雪參數（避免 SSR / Hydration 隨機數不一致）
 const SNOWFLAKES = Array.from({ length: 34 }, (_, i) => ({
@@ -181,8 +183,9 @@ export default function ChristmasInvitationPage() {
   const [showPosterModal, setShowPosterModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // 倒數計時（客戶端掛載後更新）
+  // 倒數計時與加場截止判斷（客戶端掛載後更新）
   const [countdown, setCountdown] = useState(null);
+  const [isPastCourtCDeadline, setIsPastCourtCDeadline] = useState(false);
 
   // 活動日期與 URL 參數支援（預設 2026-12-19，可用 ?date=YYYY-MM-DD&meetupId=... 覆蓋）
   const [targetDate, setTargetDate] = useState(DEFAULT_EVENT_DATE);
@@ -237,11 +240,14 @@ export default function ChristmasInvitationPage() {
     };
   }, []);
 
-  // 活動倒數計時器
+  // 活動倒數計時器與加場截止時間檢查
   useEffect(() => {
     const targetMs = new Date(EVENT_START_ISO).getTime();
+    const deadlineMs = new Date(COURT_C_DEADLINE_ISO).getTime();
     const tick = () => {
-      const diff = targetMs - Date.now();
+      const nowMs = Date.now();
+      setIsPastCourtCDeadline(nowMs >= deadlineMs);
+      const diff = targetMs - nowMs;
       if (diff <= 0) {
         setCountdown({ ended: true, days: 0, hours: 0, mins: 0, secs: 0 });
         return;
@@ -955,14 +961,19 @@ export default function ChristmasInvitationPage() {
   const googleCalendarUrl = (() => {
     const title = encodeURIComponent("🎄 聖誕命運卡挑戰賽｜匹克球限定趣味賽");
     const details = encodeURIComponent(
-      "換個規則、換個挑戰！技巧限制卡 × 機會卡聖誕限定趣味球賽！\n球場：A・B・D（共 3 面場地）\n報名費：$500/人（聖誕主題裝扮現折 $50）\n人人有獎，歡樂挑戰！"
+      "換個規則、換個挑戰！技巧限制卡 × 機會卡聖誕限定趣味球賽！\n人數：基本 24 人（額滿可排備取；12/16(三) 晚上 12:00 前總報名達 30 人加開 C 場地至 32 人）\n球場：A・B・D（共 3 面場地；達標加開 C 場地共 4 面）\n報名費：$500/人（聖誕主題裝扮現折 $50）\n人人有獎，歡樂挑戰！"
     );
-    const location = encodeURIComponent(selectedMeetup?.location || "匹克球場 A・B・D 場地");
+    const location = encodeURIComponent(selectedMeetup?.location || "匹克球場 A・B・D（達 30 人加開 C 場）");
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=20261219T180000/20261219T220000&ctz=Asia/Taipei&details=${details}&location=${location}`;
   })();
 
   const capacityDisplay = selectedMeetup?.capacity ? Number(selectedMeetup.capacity) : 24;
   const confirmedCount = confirmedRoster.length;
+  const waitlistCount = waitlistRoster.length;
+  const totalSignupCount = confirmedCount + waitlistCount;
+  const isCourtCOpened = capacityDisplay > 24 || confirmedCount > 24;
+  const reachedCourtCThreshold = totalSignupCount >= COURT_C_THRESHOLD;
+  const neededForCourtC = Math.max(0, COURT_C_THRESHOLD - totalSignupCount);
   const slotsLeft = Math.max(0, capacityDisplay - confirmedCount);
   const progressPct =
     capacityDisplay > 0 ? Math.min(100, Math.round((confirmedCount / capacityDisplay) * 100)) : 0;
@@ -1175,16 +1186,22 @@ export default function ChristmasInvitationPage() {
             <div className="xmas-info-item">
               <span className="xmas-info-icon">👥</span>
               <div className="xmas-info-label">參加人數</div>
-              <div className="xmas-info-value">{capacityDisplay} 人</div>
+              <div className="xmas-info-value">{isCourtCOpened ? `${capacityDisplay} 人` : "24 人"}</div>
               <div className="xmas-info-sub">
-                {loadingData ? "載入中..." : `目前正取 ${confirmedCount} 人`}
+                {loadingData
+                  ? "載入中..."
+                  : isCourtCOpened
+                  ? `目前正取 ${confirmedCount} 人`
+                  : "達 30 人加開至 32 人"}
               </div>
             </div>
             <div className="xmas-info-item">
               <span className="xmas-info-icon">🏟️</span>
               <div className="xmas-info-label">使用球場</div>
-              <div className="xmas-info-value">A・B・D</div>
-              <div className="xmas-info-sub">共 3 面場地</div>
+              <div className="xmas-info-value">{isCourtCOpened ? "A・B・C・D" : "A・B・D"}</div>
+              <div className="xmas-info-sub">
+                {isCourtCOpened ? "🎉 已加開 C 場（4 面）" : "12/16(三) 達 30 人加開 C 場"}
+              </div>
             </div>
             <div className="xmas-info-item">
               <span className="xmas-info-icon">💰</span>
@@ -1298,7 +1315,7 @@ export default function ChristmasInvitationPage() {
                 <li>
                   <span className="xmas-rule-dot">✅</span>
                   <div>
-                    <strong>分組輪搭</strong>｜依報名人數分組（每組 6～8 人），組內全員輪流搭檔一次
+                    <strong>分組輪搭</strong>｜依報名人數分組（每組 6～8 人；基本 24 人，12/16(三) 晚上 12:00 前總報名達 30 人將加開 C 場至 32 人），組內全員輪流搭檔一次
                   </div>
                 </li>
                 <li>
@@ -1392,29 +1409,6 @@ export default function ChristmasInvitationPage() {
                 </button>
               </div>
 
-              {selectedMeetup && (
-                <div
-                  style={{
-                    fontSize: "13px",
-                    color: "#cbd5e1",
-                    marginBottom: "12px",
-                    fontWeight: 700,
-                  }}
-                >
-                  對應場次：
-                  <span style={{ color: "#fde047" }}>{selectedMeetup.name}</span>
-                  {selectedMeetup.start_time && (
-                    <span style={{ color: "#94a3b8", marginLeft: "6px" }}>
-                      ({String(selectedMeetup.start_time).slice(0, 5)}
-                      {selectedMeetup.end_time
-                        ? ` - ${String(selectedMeetup.end_time).slice(0, 5)}`
-                        : ""}
-                      )
-                    </span>
-                  )}
-                </div>
-              )}
-
               {/* 若當天有多場活動且未以「聖誕」命名，提供快速切換 */}
               {showSwitcher && (
                 <div className="xmas-meetup-switcher">
@@ -1471,6 +1465,23 @@ export default function ChristmasInvitationPage() {
                         className="xmas-progress-fill"
                         style={{ width: `${progressPct}%` }}
                       />
+                    </div>
+                    <div
+                      className={`xmas-court-milestone ${
+                        isCourtCOpened || (!isPastCourtCDeadline && reachedCourtCThreshold)
+                          ? "is-unlocked"
+                          : ""
+                      }`}
+                    >
+                      {isCourtCOpened
+                        ? `🎉 已正式加開 C 場地（A・B・C・D 共 4 面場・上限 ${capacityDisplay} 人）！`
+                        : isPastCourtCDeadline
+                        ? "🏟️ 本場次維持 A・B・D（3 面場・正取 24 人），額滿仍可排備取，有空缺將依序遞補！"
+                        : reachedCourtCThreshold
+                        ? `🎉 總報名已達 ${totalSignupCount} 人（達 30 人加場門檻）！準備加開第四面 C 場地，將依備取順序通知轉為正取！`
+                        : confirmedCount >= capacityDisplay
+                        ? `🔥 正取 24 人已滿，歡迎排備取！目前共 ${totalSignupCount} 人，12/16（三）24:00 前再差 ${neededForCourtC} 人即加開第四面 C 場地（上限 32 人）！`
+                        : "🏟️ 基本 24 人（A・B・D 三面場）｜額滿可排備取，12/16（三）晚上 12:00 前總人數達 30 人將加開 C 場地（上限 32 人）"}
                     </div>
                   </div>
 
@@ -1669,7 +1680,7 @@ export default function ChristmasInvitationPage() {
           </footer>
 
           <div className="xmas-footnote">
-            以實際報名人數為主・暫定 24 人・歡樂挑戰・人人有獎！
+            基本 24 人（A・B・D 三面場），額滿可排備取；12/16（三）晚上 12:00 前總報名達 30 人將加開 C 場地至 32 人・歡樂挑戰・人人有獎！
             <br />
             匹克球同樂會 © 2026 Merry Christmas
           </div>

@@ -1289,6 +1289,25 @@ body.xmas-standalone-body .page {
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.xmas-court-milestone {
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px dashed rgba(253, 224, 71, 0.35);
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1.45;
+}
+
+.xmas-court-milestone.is-unlocked {
+  background: rgba(16, 185, 129, 0.16);
+  border-style: solid;
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+}
+
 /* 名單清單 */
 .xmas-roster-group-title {
   font-size: 12.5px;
