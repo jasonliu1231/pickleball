@@ -251,10 +251,16 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
               const bWon = scored && sB > sA;
               const strikeOnly = isCompleted && !scored;
 
+              const isOpenSlot =
+                (round.teamA?.length || 0) > 0 && (!round.teamB || round.teamB.length === 0);
               const pA1 = round.teamA?.[0]?.nickname || round.teamA?.[0]?.name || "—";
               const pA2 = round.teamA?.[1]?.nickname || round.teamA?.[1]?.name || "";
-              const pB1 = round.teamB?.[0]?.nickname || round.teamB?.[0]?.name || "—";
-              const pB2 = round.teamB?.[1]?.nickname || round.teamB?.[1]?.name || "";
+              const pB1 = isOpenSlot
+                ? "空位"
+                : round.teamB?.[0]?.nickname || round.teamB?.[0]?.name || "—";
+              const pB2 = isOpenSlot
+                ? "（現場補位）"
+                : round.teamB?.[1]?.nickname || round.teamB?.[1]?.name || "";
 
               const baseTextStyle = {
                 fontSize: "16px",
@@ -268,9 +274,14 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
               const teamATextStyle = aWon
                 ? { ...baseTextStyle, color: "#15803d", fontWeight: 900 }
                 : baseTextStyle;
-              const teamBTextStyle = bWon
+              const teamBTextStyle = isOpenSlot
+                ? { ...baseTextStyle, color: strikeOnly ? "#94a3b8" : "#b45309" }
+                : bWon
                 ? { ...baseTextStyle, color: "#15803d", fontWeight: 900 }
                 : baseTextStyle;
+              const teamBSubStyle = isOpenSlot
+                ? { ...teamBTextStyle, fontSize: "12.5px", fontWeight: 700 }
+                : teamBTextStyle;
 
               return (
                 <div
@@ -361,7 +372,7 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
                       }}
                     >
                       <div style={teamBTextStyle}>{pB1}</div>
-                      {pB2 ? <div style={teamBTextStyle}>{pB2}</div> : null}
+                      {pB2 ? <div style={teamBSubStyle}>{pB2}</div> : null}
                     </div>
                   </div>
 
@@ -697,7 +708,7 @@ function RotationPlannerContent() {
                 />
                 <div>
                   <div className="mode-title">🏆 DUPR 模式</div>
-                  <div className="mode-desc">全員循環互搭（4–9 人每人與所有球友皆配對 1 次），公平評級</div>
+                  <div className="mode-desc">全員循環互搭（4–9 人皆配對 1 次；排不滿時末輪對手留空位待補，場次 100% 均等）</div>
                 </div>
               </label>
             </div>
@@ -834,7 +845,7 @@ function RotationPlannerContent() {
                   <td className="r-score">
                     <span className="score-box-print">：</span>
                   </td>
-                  <td className="r-teamb">{r.teamB}</td>
+                  <td className={r.isOpenSlot ? "r-teamb r-open-slot" : "r-teamb"}>{r.teamB}</td>
                 </tr>
               ))}
             </tbody>
@@ -1194,6 +1205,7 @@ function RotationPlannerContent() {
         .r-num { font-weight: 800; color: #334155; font-size: 12px; }
         .r-teama { font-size: 13.5px; font-weight: 800; color: #d97706; }
         .r-teamb { font-size: 13.5px; font-weight: 800; color: #1d4ed8; }
+        .r-open-slot { color: #b45309; background: #fffbeb !important; font-weight: 800; }
         .score-box-print {
           display: inline-block;
           width: 65px;
