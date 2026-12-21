@@ -1226,7 +1226,7 @@ async function loadMeetupsByDate(dateStr, forceRefresh = false) {
         const cap = rawCap;
         const mId = String(s.meetup_id || m.id);
         const subs = subsByMeetup.get(mId) || [];
-        const absentUserIds = new Set((s.participants || []).filter(p => p.status === 'absent').map(p => String(p.user_id)));
+        const absentUserIds = new Set((s.participants || []).filter(p => ['absent', 'waitlist', 'cancelled'].includes(p.status)).map(p => String(p.user_id)));
         const activeSubs = subs.filter(sub => !absentUserIds.has(String(sub.organizer_member?.user_id)));
         const memberCount = activeSubs.length;
         const activeSubUserIds = new Set(activeSubs.map(sub => String(sub.organizer_member?.user_id)).filter(Boolean));
@@ -1406,7 +1406,7 @@ async function fetchRoster(meetupId, dateStr) {
       reservedSkills = reservedSkillsMatch[1].split(',').map(s => s.trim());
     }
     const participants = session?.participants || [];
-    const absentUserIds = new Set(participants.filter(p => p.status === 'absent').map(p => String(p.user?.id)));
+    const absentUserIds = new Set(participants.filter(p => ['absent', 'waitlist', 'cancelled'].includes(p.status)).map(p => String(p.user?.id || p.user_id)));
 
     // 1. 固定會員（保留名冊，依加入時間先後順序排序）
     const memberRows = [];
@@ -3324,7 +3324,7 @@ async function handleQueryCancel() {
       return String(om.user_id) === String(user.id) || String(om.user?.id) === String(user.id);
     });
 
-    if (activeSub) {
+    if (activeSub && part?.status !== "waitlist" && part?.status !== "cancelled") {
       if (part?.status === "absent") {
         $("cancelFormSecondStep").style.display = "none";
         return setMessage($("cancelMessage"), `查得紀錄：${user.name || "固定會員"} 此場次先前已完成請假。`, true);
@@ -3616,7 +3616,10 @@ async function handleSignup(e) {
     const allParts = partData || [];
     const existingPart = allParts.find(p => String(p.user_id) === String(user.id));
 
-    const absentIds = new Set(allParts.filter(p => p.status === "absent").map(p => String(p.user_id)));
+    const absentIds = new Set(allParts.filter(p => ["absent", "waitlist", "cancelled"].includes(p.status)).map(p => String(p.user_id)));
+    const isSubscribedMember = (subsCheck || []).some(
+      s => s.organizer_member?.status === "active" && String(s.organizer_member?.user_id) === String(user.id)
+    );
     const activeSubs = (subsCheck || []).filter(
       s => s.organizer_member?.status === "active" && !absentIds.has(String(s.organizer_member?.user_id))
     );
@@ -3668,7 +3671,7 @@ async function handleSignup(e) {
           user_id: user.id,
           people_count: peopleCount,
           status: targetStatus,
-          payment_method: "cash",
+          payment_method: isSubscribedMember ? "wallet" : "cash",
           note: note || null,
           created_at: nowIso,
           updated_at: nowIso
@@ -3685,7 +3688,7 @@ async function handleSignup(e) {
         .eq("session_id", session.id);
 
       if (postParts && postParts.length > 0) {
-        const postAbsentIds = new Set(postParts.filter(p => p.status === "absent").map(p => String(p.user_id)));
+        const postAbsentIds = new Set(postParts.filter(p => ["absent", "waitlist", "cancelled"].includes(p.status)).map(p => String(p.user_id)));
         const postActiveSubUserIds = new Set(
           (subsCheck || [])
             .filter(s => s.organizer_member?.status === "active" && !postAbsentIds.has(String(s.organizer_member?.user_id)))
@@ -3878,7 +3881,10 @@ async function handleQuickSignup(meetup, btn) {
     const allParts = partData || [];
     const existingPart = allParts.find(p => String(p.user_id) === String(user.id));
 
-    const absentIds = new Set(allParts.filter(p => p.status === "absent").map(p => String(p.user_id)));
+    const absentIds = new Set(allParts.filter(p => ["absent", "waitlist", "cancelled"].includes(p.status)).map(p => String(p.user_id)));
+    const isSubscribedMember = (subsCheck || []).some(
+      s => s.organizer_member?.status === "active" && String(s.organizer_member?.user_id) === String(user.id)
+    );
     const activeSubs = (subsCheck || []).filter(
       s => s.organizer_member?.status === "active" && !absentIds.has(String(s.organizer_member?.user_id))
     );
@@ -3926,7 +3932,7 @@ async function handleQuickSignup(meetup, btn) {
           user_id: user.id,
           people_count: 1,
           status: targetStatus,
-          payment_method: "cash",
+          payment_method: isSubscribedMember ? "wallet" : "cash",
           note: null,
           created_at: nowIso,
           updated_at: nowIso
@@ -3943,7 +3949,7 @@ async function handleQuickSignup(meetup, btn) {
         .eq("session_id", session.id);
 
       if (postParts && postParts.length > 0) {
-        const postAbsentIds = new Set(postParts.filter(p => p.status === "absent").map(p => String(p.user_id)));
+        const postAbsentIds = new Set(postParts.filter(p => ["absent", "waitlist", "cancelled"].includes(p.status)).map(p => String(p.user_id)));
         const postActiveSubUserIds = new Set(
           (subsCheck || [])
             .filter(s => s.organizer_member?.status === "active" && !postAbsentIds.has(String(s.organizer_member?.user_id)))
@@ -4040,7 +4046,7 @@ async function tryAutoPromoteWaitlistForSession(sessionId, meetupId, reservation
 
     const allSessParts = sessionParts || [];
     const absentUserIds = new Set(
-      allSessParts.filter(p => p.status === "absent").map(p => String(p.user_id))
+      allSessParts.filter(p => ["absent", "waitlist", "cancelled"].includes(p.status)).map(p => String(p.user_id))
     );
     const activeSubUserIds = new Set(
       (allSubs || [])

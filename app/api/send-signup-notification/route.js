@@ -91,7 +91,7 @@ export async function POST(request) {
                 const reservedMatch = String(sessionRow.session_notes || "").match(/\[RESERVED:(\d+)\]/);
                 const reservedCount = reservedMatch ? Math.max(0, parseInt(reservedMatch[1], 10) || 0) : 0;
                 const capacity = rawCapacity > 0 ? Math.max(0, rawCapacity - reservedCount) : 0;
-                const absentIds = new Set(allParts.filter((p) => p.status === "absent").map((p) => String(p.user_id)));
+                const absentIds = new Set(allParts.filter((p) => ["absent", "waitlist", "cancelled"].includes(p.status)).map((p) => String(p.user_id)));
                 const activeSubIds = new Set(
                   (subs || [])
                     .filter((s) => s.organizer_member?.status === "active" && !absentIds.has(String(s.organizer_member?.user_id)))

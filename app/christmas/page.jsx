@@ -298,7 +298,7 @@ export default function ChristmasInvitationPage() {
       const session = sessionRes?.data;
       const participants = session?.participants || [];
       const absentUserIds = new Set(
-        participants.filter((p) => p.status === "absent").map((p) => String(p.user?.id))
+        participants.filter((p) => ["absent", "waitlist", "cancelled"].includes(p.status)).map((p) => String(p.user?.id || p.user_id))
       );
 
       // 預留名額解析
@@ -772,7 +772,12 @@ export default function ChristmasInvitationPage() {
       const existingPart = allParts.find((p) => String(p.user_id) === String(user.id));
 
       const absentIds = new Set(
-        allParts.filter((p) => p.status === "absent").map((p) => String(p.user_id))
+        allParts.filter((p) => ["absent", "waitlist", "cancelled"].includes(p.status)).map((p) => String(p.user_id))
+      );
+      const isSubscribedMember = (subsCheck || []).some(
+        (s) =>
+          s.organizer_member?.status === "active" &&
+          String(s.organizer_member?.user_id) === String(user.id)
       );
       const activeSubs = (subsCheck || []).filter(
         (s) =>
@@ -840,7 +845,7 @@ export default function ChristmasInvitationPage() {
           user_id: user.id,
           people_count: 1,
           status: targetStatus,
-          payment_method: "cash",
+          payment_method: isSubscribedMember ? "wallet" : "cash",
           note: finalNote || null,
           created_at: nowIso,
           updated_at: nowIso,
@@ -858,7 +863,7 @@ export default function ChristmasInvitationPage() {
 
         if (postParts && postParts.length > 0) {
           const postAbsentIds = new Set(
-            postParts.filter((p) => p.status === "absent").map((p) => String(p.user_id))
+            postParts.filter((p) => ["absent", "waitlist", "cancelled"].includes(p.status)).map((p) => String(p.user_id))
           );
           const postActiveSubUserIds = new Set(
             (subsCheck || [])

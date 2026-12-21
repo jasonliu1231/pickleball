@@ -167,7 +167,7 @@ export async function GET(request) {
                 .eq("session_id", part.session_id)
             ]);
             const allSessParts = sessionParts || [];
-            const absentUserIds = new Set(allSessParts.filter(p => p.status === "absent").map(p => String(p.user_id)));
+            const absentUserIds = new Set(allSessParts.filter(p => ["absent", "waitlist", "cancelled"].includes(p.status)).map(p => String(p.user_id)));
             const activeSubUserIds = new Set(
               (allSubs || [])
                 .filter(sub => sub.organizer_member?.status === "active" && !absentUserIds.has(String(sub.organizer_member?.user_id)))
@@ -309,7 +309,7 @@ export async function GET(request) {
                 .eq("session_id", session.id)
             ]);
             const allSessParts = sessionParts || [];
-            const absentUserIds = new Set(allSessParts.filter(p => p.status === "absent").map(p => String(p.user_id)));
+            const absentUserIds = new Set(allSessParts.filter(p => ["absent", "waitlist", "cancelled"].includes(p.status)).map(p => String(p.user_id)));
             const activeSubUserIds = new Set(
               (allSubs || [])
                 .filter(sub => sub.organizer_member?.status === "active" && !absentUserIds.has(String(sub.organizer_member?.user_id)))

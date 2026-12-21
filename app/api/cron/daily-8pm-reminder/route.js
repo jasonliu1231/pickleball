@@ -157,7 +157,7 @@ async function handleDaily8pmReminder(request) {
           .eq("session_id", session.id);
 
         for (const p of parts || []) {
-          if (p.status === "absent" || p.status === "cancelled") {
+          if (p.status === "absent" || p.status === "cancelled" || p.status === "waitlist") {
             if (p.user_id) absentUserIds.add(String(p.user_id));
             continue;
           }

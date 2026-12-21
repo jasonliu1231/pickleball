@@ -91,7 +91,7 @@ async function runAutoCancelCheck(client, request, now, todayKey, tomorrowKey) {
             .select("status, user_id, people_count")
             .eq("session_id", session.id);
           for (const p of parts || []) {
-            if (p.status === "absent" || p.status === "cancelled") {
+            if (p.status === "absent" || p.status === "cancelled" || p.status === "waitlist") {
               if (p.user_id) absentIds.add(String(p.user_id));
               continue;
             }
@@ -386,7 +386,7 @@ async function handleCronMatchReminder(request) {
       const playerMap = new Map();
 
       for (const p of allSessionParts || []) {
-        if (p.status === "absent" || p.status === "cancelled") {
+        if (p.status === "absent" || p.status === "cancelled" || p.status === "waitlist") {
           if (p.user_id) absentUserIds.add(String(p.user_id));
           continue;
         }
