@@ -501,6 +501,7 @@ function RotationPlannerContent() {
 
   const [scheduleData, setScheduleData] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [showModeHelp, setShowModeHelp] = useState(false);
 
   // Generate schedule algorithm (unified with organizer app)
   const generateSchedule = useCallback((overrides = {}) => {
@@ -677,51 +678,82 @@ function RotationPlannerContent() {
             />
           </div>
 
-          <div className="input-group" style={{ flex: 1 }}>
-            <label className="input-label">🎯 排序模式（與團主端一致）</label>
+          <div className="input-group" style={{ flex: 1, minWidth: "280px" }}>
+            <label className="input-label">
+              <span>🎯 排序模式（與團主端一致）</span>
+              <button
+                type="button"
+                className="mode-help-btn"
+                onClick={() => setShowModeHelp(true)}
+              >
+                ℹ️ 模式說明
+              </button>
+            </label>
             <div className="mode-select-group">
-              <label className={`mode-card ${mode === "casual" ? "active" : ""}`}>
-                <input
-                  type="radio"
-                  name="scheduleMode"
-                  value="casual"
-                  checked={mode === "casual"}
-                  onChange={() => setMode("casual")}
-                />
-                <div>
-                  <div className="mode-title">🍀 球敘模式</div>
-                  <div className="mode-desc">單場地依活動時長對齊公平循環，每人場次完全均等、混打不鎖死</div>
-                </div>
-              </label>
-              <label className={`mode-card ${mode === "multi" ? "active" : ""}`}>
-                <input
-                  type="radio"
-                  name="scheduleMode"
-                  value="multi"
-                  checked={mode === "multi"}
-                  onChange={() => setMode("multi")}
-                />
-                <div>
-                  <div className="mode-title">🏟️ 多場模式</div>
-                  <div className="mode-desc">不限人數、多場地同時開打，每人場次相同、盡量不連打與不重複隊友</div>
-                </div>
-              </label>
-              <label className={`mode-card ${mode === "dupr" ? "active" : ""}`}>
-                <input
-                  type="radio"
-                  name="scheduleMode"
-                  value="dupr"
-                  checked={mode === "dupr"}
-                  onChange={() => setMode("dupr")}
-                />
-                <div>
-                  <div className="mode-title">🏆 DUPR 模式</div>
-                  <div className="mode-desc">全員循環互搭（4–9 人皆配對 1 次；排不滿時末輪對手留空位待補，場次 100% 均等）</div>
-                </div>
-              </label>
+              <button
+                type="button"
+                className={`mode-card ${mode === "casual" ? "active" : ""}`}
+                onClick={() => setMode("casual")}
+              >
+                <span className="mode-title">🍀 球敘模式</span>
+              </button>
+              <button
+                type="button"
+                className={`mode-card ${mode === "multi" ? "active" : ""}`}
+                onClick={() => setMode("multi")}
+              >
+                <span className="mode-title">🏟️ 多場模式</span>
+              </button>
+              <button
+                type="button"
+                className={`mode-card ${mode === "dupr" ? "active" : ""}`}
+                onClick={() => setMode("dupr")}
+              >
+                <span className="mode-title">🏆 DUPR 模式</span>
+              </button>
             </div>
           </div>
         </div>
+
+        {/* Mode Help Modal */}
+        {showModeHelp && (
+          <div className="mode-modal-backdrop" onClick={() => setShowModeHelp(false)}>
+            <div className="mode-modal" onClick={e => e.stopPropagation()}>
+              <div className="mode-modal-header">
+                <h3>🎯 排序模式說明</h3>
+                <button
+                  type="button"
+                  className="mode-modal-close"
+                  onClick={() => setShowModeHelp(false)}
+                  aria-label="關閉說明"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="mode-modal-body">
+                <div className={`mode-help-item ${mode === "casual" ? "active" : ""}`}>
+                  <div className="mode-help-title">🍀 球敘模式（單場地・4～12 人）</div>
+                  <p>依活動時長對齊公平循環週期，確保每人場次完全均等、混打不鎖死成固定小圈圈。</p>
+                </div>
+                <div className={`mode-help-item ${mode === "multi" ? "active" : ""}`}>
+                  <div className="mode-help-title">🏟️ 多場模式（多場地同時・不限人數）</div>
+                  <p>可自訂同時場地數（例如 20 人開 2～3 場），同一輪絕不重複上場、每人場次完全相同，並盡量避免連打與重複隊友。</p>
+                </div>
+                <div className={`mode-help-item ${mode === "dupr" ? "active" : ""}`}>
+                  <div className="mode-help-title">🏆 DUPR 模式（全員循環互搭）</div>
+                  <p>4～9 人每人皆配對 1 次（0 重複搭檔）；人數排不滿偶數組時，末輪對手會留空位待現場補位，場次完全均等。</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="mode-modal-ok"
+                onClick={() => setShowModeHelp(false)}
+              >
+                知道了
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="action-bar">
@@ -1025,18 +1057,34 @@ function RotationPlannerContent() {
           margin-bottom: 20px;
           flex-wrap: wrap;
         }
+        .mode-help-btn {
+          background: #f0f9ff;
+          border: 1px solid #bae6fd;
+          color: #0284c7;
+          font-size: 11.5px;
+          font-weight: 800;
+          padding: 3px 9px;
+          border-radius: 999px;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .mode-help-btn:hover {
+          background: #e0f2fe;
+        }
         .mode-select-group {
           display: flex;
-          gap: 10px;
+          gap: 8px;
+          flex-wrap: wrap;
         }
         .mode-card {
           flex: 1;
-          border: 1px solid #cbd5e1;
-          border-radius: 8px;
-          padding: 8px 12px;
+          min-width: 96px;
+          border: 1.5px solid #cbd5e1;
+          border-radius: 10px;
+          padding: 10px 12px;
           display: flex;
-          align-items: flex-start;
-          gap: 8px;
+          align-items: center;
+          justify-content: center;
           cursor: pointer;
           transition: all 0.2s;
           background: #f8fafc;
@@ -1044,16 +1092,95 @@ function RotationPlannerContent() {
         .mode-card.active {
           border-color: #2563eb;
           background: #eff6ff;
+          box-shadow: 0 0 0 1px #2563eb inset;
         }
         .mode-title {
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 800;
           color: #0f172a;
+          white-space: nowrap;
         }
-        .mode-desc {
-          font-size: 10.5px;
-          color: #64748b;
-          line-height: 1.3;
+        .mode-card.active .mode-title {
+          color: #1d4ed8;
+        }
+        .mode-modal-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.45);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          z-index: 1000;
+        }
+        .mode-modal {
+          width: 100%;
+          max-width: 440px;
+          background: #ffffff;
+          border-radius: 16px;
+          padding: 20px;
+          box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+        }
+        .mode-modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 14px;
+        }
+        .mode-modal-header h3 {
+          margin: 0;
+          font-size: 17px;
+          font-weight: 900;
+          color: #0f172a;
+        }
+        .mode-modal-close {
+          background: #f1f5f9;
+          border: none;
+          width: 28px;
+          height: 28px;
+          border-radius: 999px;
+          cursor: pointer;
+          font-weight: 800;
+          color: #475569;
+        }
+        .mode-modal-body {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+        .mode-help-item {
+          border: 1px solid #e2e8f0;
+          border-radius: 10px;
+          padding: 10px 12px;
+          background: #f8fafc;
+        }
+        .mode-help-item.active {
+          border-color: #93c5fd;
+          background: #eff6ff;
+        }
+        .mode-help-title {
+          font-size: 13.5px;
+          font-weight: 800;
+          color: #0f172a;
+          margin-bottom: 4px;
+        }
+        .mode-help-item p {
+          margin: 0;
+          font-size: 12.5px;
+          line-height: 1.5;
+          color: #475569;
+        }
+        .mode-modal-ok {
+          width: 100%;
+          background: #2563eb;
+          color: #ffffff;
+          border: none;
+          border-radius: 10px;
+          padding: 10px;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
         }
 
         .action-bar {
