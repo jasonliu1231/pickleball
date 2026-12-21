@@ -767,7 +767,7 @@ function RotationPlannerContent() {
                 </div>
                 <div className={`mode-help-item ${mode === "multi" ? "active" : ""}`}>
                   <div className="mode-help-title">🏟️ 多場模式（多場地同時・不限人數）</div>
-                  <p>可自訂同時場地數（例如 20 人開 2～3 場），同一輪絕不重複上場、每人場次完全相同，並盡量避免連打與重複隊友。</p>
+                  <p>可自訂同時場地數（例如 20 人開 2～3 場），同一輪絕不重複上場、每人場次完全相同，並優先原地續打不卡場、減少連打、盡量不重複隊友與對手。</p>
                 </div>
                 <div className={`mode-help-item ${mode === "dupr" ? "active" : ""}`}>
                   <div className="mode-help-title">🏆 DUPR 模式（全員循環互搭）</div>
