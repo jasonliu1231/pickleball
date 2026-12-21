@@ -492,11 +492,12 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
 function RotationPlannerContent() {
   // Inputs (all in minutes)
   const [playersCount, setPlayersCount] = useState(6);
+  const [courtsCount, setCourtsCount] = useState(2);
   const [totalMinutes, setTotalMinutes] = useState(120);
-  const [matchMinutes, setMatchMinutes] = useState(12);
+  const [matchMinutes, setMatchMinutes] = useState(15);
   const [bufferMinutes, setBufferMinutes] = useState(10);
   const [playerNamesText, setPlayerNamesText] = useState("");
-  const [mode, setMode] = useState("casual"); // 'casual' (球敘模式) or 'dupr' (DUPR 全員互搭)
+  const [mode, setMode] = useState("casual"); // 'casual' (球敘模式), 'multi' (多場模式) or 'dupr' (DUPR 全員互搭)
 
   const [scheduleData, setScheduleData] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -505,6 +506,7 @@ function RotationPlannerContent() {
   const generateSchedule = useCallback((overrides = {}) => {
     const res = generateRotationSchedule({
       playersCount: overrides.playersCount ?? playersCount,
+      courtsCount: overrides.courtsCount ?? courtsCount,
       totalMinutes: overrides.totalMinutes ?? totalMinutes,
       matchMinutes: overrides.matchMinutes ?? matchMinutes,
       bufferMinutes: overrides.bufferMinutes ?? bufferMinutes,
@@ -512,23 +514,41 @@ function RotationPlannerContent() {
       mode: overrides.mode ?? mode,
     });
     setScheduleData(res);
-  }, [playersCount, totalMinutes, matchMinutes, bufferMinutes, playerNamesText, mode]);
+  }, [playersCount, courtsCount, totalMinutes, matchMinutes, bufferMinutes, playerNamesText, mode]);
 
-  // Auto-generate on initial load and when mode or playersCount changes
+  // Auto-generate on initial load and when mode, playersCount, or courtsCount changes
   useEffect(() => {
     generateSchedule();
-  }, [mode, playersCount]);
+  }, [mode, playersCount, courtsCount]);
 
   // Copy plain text schedule to clipboard
   const handleCopyText = () => {
     if (!scheduleData) return;
-    const modeLabel = scheduleData.mode === "dupr" ? "🏆 DUPR 全員互搭" : "🍀 球敘均等輪替";
-    let txt = `🏓 匹克球單場對戰輪替表（${modeLabel}）\n`;
-    txt += `⏱️ 預計用時：${scheduleData.actualUsedMinutes} 分鐘 ｜ 單場：${scheduleData.matchMinutes} 分鐘 ｜ 共 ${scheduleData.totalRounds} 輪\n`;
-    txt += `👥 人數：${scheduleData.playersCount} 人 ｜ 每人出賽：${scheduleData.isTotallyEqual ? `${scheduleData.minPlayed} 場` : `${scheduleData.minPlayed}～${scheduleData.maxPlayed} 場`}\n`;
+    const modeLabel =
+      scheduleData.mode === "dupr"
+        ? "🏆 DUPR 全員互搭"
+        : scheduleData.mode === "multi"
+        ? `🏟️ 多場模式（${scheduleData.courtsCount} 場同時）`
+        : "🍀 球敘均等輪替";
+    let txt = `🏓 匹克球對戰輪替表（${modeLabel}）\n`;
+    txt += `⏱️ 預計用時：${scheduleData.actualUsedMinutes} 分鐘 ｜ 單場：${scheduleData.matchMinutes} 分鐘 ｜ 共 ${scheduleData.totalRounds} 輪`;
+    if (scheduleData.mode === "multi") {
+      txt += `（共 ${scheduleData.totalMatches} 場）`;
+    }
+    txt += `\n👥 人數：${scheduleData.playersCount} 人 ｜ 每人出賽：${scheduleData.isTotallyEqual ? `${scheduleData.minPlayed} 場` : `${scheduleData.minPlayed}～${scheduleData.maxPlayed} 場`}\n`;
     txt += `----------------------------------------\n`;
     scheduleData.rounds.forEach(r => {
-      txt += `第 ${r.roundNum} 輪：${r.teamA}  vs  ${r.teamB}${r.resting && r.resting !== "無" ? `（休：${r.resting}）` : ""}\n`;
+      if (scheduleData.mode === "multi" && Array.isArray(r.matches)) {
+        txt += `【第 ${r.roundNum} 輪】\n`;
+        r.matches.forEach(m => {
+          txt += `  第 ${m.courtNum} 場：${m.teamA}  vs  ${m.teamB}\n`;
+        });
+        if (r.resting && r.resting !== "無") {
+          txt += `  （休：${r.resting}）\n`;
+        }
+      } else {
+        txt += `第 ${r.roundNum} 輪：${r.teamA}  vs  ${r.teamB}${r.resting && r.resting !== "無" ? `（休：${r.resting}）` : ""}\n`;
+      }
     });
     txt += `----------------------------------------\n`;
     txt += `匹克球同樂會・賽程排班產生器`;
@@ -560,27 +580,38 @@ function RotationPlannerContent() {
               👥 到場人數
               <span className="label-badge">{playersCount} 人</span>
             </label>
-            <div className="quick-tags">
-              {[4, 5, 6, 7, 8, 9].map(n => (
-                <button
-                  key={n}
-                  type="button"
-                  className={`tag-btn ${playersCount === n ? "active" : ""}`}
-                  onClick={() => setPlayersCount(n)}
-                >
-                  {n} 人
-                </button>
-              ))}
-            </div>
             <input
               type="number"
               min="4"
-              max="12"
+              max={mode === "multi" ? undefined : 12}
               className="number-input"
               value={playersCount}
-              onChange={e => setPlayersCount(Math.max(4, Math.min(12, Number(e.target.value) || 4)))}
+              onChange={e => {
+                const v = Math.max(4, Math.floor(Number(e.target.value) || 4));
+                setPlayersCount(mode === "multi" ? v : Math.min(12, v));
+              }}
             />
           </div>
+
+          {/* Courts count (multi-court mode) */}
+          {mode === "multi" && (
+            <div className="input-group">
+              <label className="input-label">
+                🏟️ 同時場地數
+                <span className="label-badge">
+                  {Math.max(1, Math.min(courtsCount, Math.floor(playersCount / 4)))} 場
+                </span>
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                className="number-input"
+                value={courtsCount}
+                onChange={e => setCourtsCount(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+              />
+            </div>
+          )}
 
           {/* Total Minutes */}
           <div className="input-group">
@@ -588,18 +619,6 @@ function RotationPlannerContent() {
               ⏱️ 活動總時間（分鐘）
               <span className="label-badge">{totalMinutes} 分鐘</span>
             </label>
-            <div className="quick-tags">
-              {[60, 120, 180].map(m => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`tag-btn ${totalMinutes === m ? "active" : ""}`}
-                  onClick={() => setTotalMinutes(m)}
-                >
-                  {m} 分
-                </button>
-              ))}
-            </div>
             <input
               type="number"
               min="10"
@@ -616,18 +635,6 @@ function RotationPlannerContent() {
               ⚡ 一場最大時間（分鐘）
               <span className="label-badge">{matchMinutes} 分鐘/輪</span>
             </label>
-            <div className="quick-tags">
-              {[10, 12, 15, 20].map(m => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`tag-btn ${matchMinutes === m ? "active" : ""}`}
-                  onClick={() => setMatchMinutes(m)}
-                >
-                  {m} 分
-                </button>
-              ))}
-            </div>
             <input
               type="number"
               min="5"
@@ -644,18 +651,6 @@ function RotationPlannerContent() {
               🧘 開場暖身/緩衝（分鐘）
               <span className="label-badge">{bufferMinutes} 分鐘</span>
             </label>
-            <div className="quick-tags">
-              {[0, 5, 10, 15].map(b => (
-                <button
-                  key={b}
-                  type="button"
-                  className={`tag-btn ${bufferMinutes === b ? "active" : ""}`}
-                  onClick={() => setBufferMinutes(b)}
-                >
-                  {b} 分
-                </button>
-              ))}
-            </div>
             <input
               type="number"
               min="0"
@@ -695,7 +690,20 @@ function RotationPlannerContent() {
                 />
                 <div>
                   <div className="mode-title">🍀 球敘模式</div>
-                  <div className="mode-desc">依活動時長對齊公平循環，每人場次完全均等、混打不鎖死</div>
+                  <div className="mode-desc">單場地依活動時長對齊公平循環，每人場次完全均等、混打不鎖死</div>
+                </div>
+              </label>
+              <label className={`mode-card ${mode === "multi" ? "active" : ""}`}>
+                <input
+                  type="radio"
+                  name="scheduleMode"
+                  value="multi"
+                  checked={mode === "multi"}
+                  onChange={() => setMode("multi")}
+                />
+                <div>
+                  <div className="mode-title">🏟️ 多場模式</div>
+                  <div className="mode-desc">不限人數、多場地同時開打，每人場次相同、盡量不連打與不重複隊友</div>
                 </div>
               </label>
               <label className={`mode-card ${mode === "dupr" ? "active" : ""}`}>
@@ -758,7 +766,7 @@ function RotationPlannerContent() {
           <div className="metric-item">
             <div className="metric-label">平均上場率</div>
             <div className="metric-value">
-              {Math.round((4 / scheduleData.playersCount) * 100)}%
+              {Math.min(100, Math.round(((scheduleData.courtsCount || 1) * 4 / scheduleData.playersCount) * 100))}%
             </div>
           </div>
           <div className="metric-item">
@@ -778,9 +786,16 @@ function RotationPlannerContent() {
           {/* Header */}
           <div className="print-header">
             <div className="print-title-row">
-              <h2 className="print-title">🏓 匹克球單場對戰輪替紀錄表</h2>
+              <h2 className="print-title">
+                {scheduleData.mode === "multi" ? "🏓 匹克球多場對戰輪替紀錄表" : "🏓 匹克球單場對戰輪替紀錄表"}
+              </h2>
               <div className="print-badge">
-                {scheduleData.playersCount} 人制・{scheduleData.mode === "dupr" ? "DUPR 全員互搭" : "球敘輪替"}
+                {scheduleData.playersCount} 人制・
+                {scheduleData.mode === "dupr"
+                  ? "DUPR 全員互搭"
+                  : scheduleData.mode === "multi"
+                  ? `多場模式（${scheduleData.courtsCount} 場同時）`
+                  : "球敘輪替"}
               </div>
             </div>
             <div className="print-meta-grid">
@@ -825,29 +840,53 @@ function RotationPlannerContent() {
 
           {/* Match Rounds */}
           <div className="sheet-sub-title" style={{ marginTop: "14px" }}>
-            <span>🏓 循環賽程對戰與計分記錄表 (共 {scheduleData.totalRounds} 輪)</span>
+            <span>
+              🏓 循環賽程對戰與計分記錄表 (共 {scheduleData.totalRounds} 輪
+              {scheduleData.mode === "multi" ? ` / ${scheduleData.totalMatches} 場` : ""})
+            </span>
             <span className="sub-note">★ 依序喊號碼上場，填入比分並圈選勝方</span>
           </div>
           <table className="print-match-table">
             <thead>
               <tr>
                 <th style={{ width: "60px" }}>輪次</th>
-                <th style={{ width: "265px" }}>隊伍一</th>
+                {scheduleData.mode === "multi" && <th style={{ width: "65px" }}>場地</th>}
+                <th style={{ width: scheduleData.mode === "multi" ? "230px" : "265px" }}>隊伍一</th>
                 <th style={{ width: "100px" }}>比分記錄</th>
-                <th style={{ width: "265px" }}>隊伍二</th>
+                <th style={{ width: scheduleData.mode === "multi" ? "230px" : "265px" }}>隊伍二</th>
               </tr>
             </thead>
             <tbody>
-              {scheduleData.rounds.map(r => (
-                <tr key={r.roundNum}>
-                  <td className="r-num">{r.roundNum}</td>
-                  <td className="r-teama">{r.teamA}</td>
-                  <td className="r-score">
-                    <span className="score-box-print">：</span>
-                  </td>
-                  <td className={r.isOpenSlot ? "r-teamb r-open-slot" : "r-teamb"}>{r.teamB}</td>
-                </tr>
-              ))}
+              {scheduleData.mode === "multi"
+                ? scheduleData.rounds.map(r => (
+                    <React.Fragment key={r.roundNum}>
+                      {(r.matches || []).map((m, mIdx) => (
+                        <tr key={`${r.roundNum}-${m.courtNum}`}>
+                          {mIdx === 0 && (
+                            <td className="r-num" rowSpan={r.matches.length}>
+                              {r.roundNum}
+                            </td>
+                          )}
+                          <td className="r-num">第{m.courtNum}場</td>
+                          <td className="r-teama">{m.teamA}</td>
+                          <td className="r-score">
+                            <span className="score-box-print">：</span>
+                          </td>
+                          <td className="r-teamb">{m.teamB}</td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))
+                : scheduleData.rounds.map(r => (
+                    <tr key={r.roundNum}>
+                      <td className="r-num">{r.roundNum}</td>
+                      <td className="r-teama">{r.teamA}</td>
+                      <td className="r-score">
+                        <span className="score-box-print">：</span>
+                      </td>
+                      <td className={r.isOpenSlot ? "r-teamb r-open-slot" : "r-teamb"}>{r.teamB}</td>
+                    </tr>
+                  ))}
             </tbody>
           </table>
 
