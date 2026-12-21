@@ -490,12 +490,12 @@ function LiveSessionScheduleContent({ meetupId, dateStr }) {
 
 
 function RotationPlannerContent() {
-  // Inputs (all in minutes)
-  const [playersCount, setPlayersCount] = useState(6);
-  const [courtsCount, setCourtsCount] = useState(2);
-  const [totalMinutes, setTotalMinutes] = useState(120);
-  const [matchMinutes, setMatchMinutes] = useState(15);
-  const [bufferMinutes, setBufferMinutes] = useState(10);
+  // Inputs (stored as strings so users can freely clear and retype)
+  const [playersCount, setPlayersCount] = useState("6");
+  const [courtsCount, setCourtsCount] = useState("2");
+  const [totalMinutes, setTotalMinutes] = useState("120");
+  const [matchMinutes, setMatchMinutes] = useState("15");
+  const [bufferMinutes, setBufferMinutes] = useState("10");
   const [playerNamesText, setPlayerNamesText] = useState("");
   const [mode, setMode] = useState("casual"); // 'casual' (球敘模式), 'multi' (多場模式) or 'dupr' (DUPR 全員互搭)
 
@@ -503,14 +503,25 @@ function RotationPlannerContent() {
   const [copied, setCopied] = useState(false);
   const [showModeHelp, setShowModeHelp] = useState(false);
 
+  const safePlayersCount = Math.max(4, Math.floor(Number(playersCount) || 4));
+  const safeCourtsCount = Math.max(1, Math.floor(Number(courtsCount) || 1));
+  const safeTotalMinutes = Math.max(10, Number(totalMinutes) || 120);
+  const safeMatchMinutes = Math.max(5, Number(matchMinutes) || 15);
+  const safeBufferMinutes = Math.max(0, Number(bufferMinutes) || 0);
+
   // Generate schedule algorithm (unified with organizer app)
   const generateSchedule = useCallback((overrides = {}) => {
+    const rawPlayers = overrides.playersCount ?? playersCount;
+    const rawCourts = overrides.courtsCount ?? courtsCount;
+    const rawTotal = overrides.totalMinutes ?? totalMinutes;
+    const rawMatch = overrides.matchMinutes ?? matchMinutes;
+    const rawBuffer = overrides.bufferMinutes ?? bufferMinutes;
     const res = generateRotationSchedule({
-      playersCount: overrides.playersCount ?? playersCount,
-      courtsCount: overrides.courtsCount ?? courtsCount,
-      totalMinutes: overrides.totalMinutes ?? totalMinutes,
-      matchMinutes: overrides.matchMinutes ?? matchMinutes,
-      bufferMinutes: overrides.bufferMinutes ?? bufferMinutes,
+      playersCount: Math.max(4, Math.floor(Number(rawPlayers) || 4)),
+      courtsCount: Math.max(1, Math.floor(Number(rawCourts) || 1)),
+      totalMinutes: Math.max(10, Number(rawTotal) || 120),
+      matchMinutes: Math.max(5, Number(rawMatch) || 15),
+      bufferMinutes: Math.max(0, Number(rawBuffer) || 0),
       playerNamesText: overrides.playerNamesText ?? playerNamesText,
       mode: overrides.mode ?? mode,
     });
@@ -519,6 +530,8 @@ function RotationPlannerContent() {
 
   // Auto-generate on initial load and when mode, playersCount, or courtsCount changes
   useEffect(() => {
+    if (playersCount === "" || Number(playersCount) < 4) return;
+    if (mode === "multi" && (courtsCount === "" || Number(courtsCount) < 1)) return;
     generateSchedule();
   }, [mode, playersCount, courtsCount]);
 
@@ -579,7 +592,7 @@ function RotationPlannerContent() {
           <div className="input-group">
             <label className="input-label">
               👥 到場人數
-              <span className="label-badge">{playersCount} 人</span>
+              <span className="label-badge">{playersCount === "" ? "—" : `${safePlayersCount} 人`}</span>
             </label>
             <input
               type="number"
@@ -587,9 +600,10 @@ function RotationPlannerContent() {
               max={mode === "multi" ? undefined : 12}
               className="number-input"
               value={playersCount}
-              onChange={e => {
-                const v = Math.max(4, Math.floor(Number(e.target.value) || 4));
-                setPlayersCount(mode === "multi" ? v : Math.min(12, v));
+              onChange={e => setPlayersCount(e.target.value)}
+              onBlur={() => {
+                const v = Math.max(4, Math.floor(Number(playersCount) || 4));
+                setPlayersCount(String(mode === "multi" ? v : Math.min(12, v)));
               }}
             />
           </div>
@@ -600,7 +614,7 @@ function RotationPlannerContent() {
               <label className="input-label">
                 🏟️ 同時場地數
                 <span className="label-badge">
-                  {Math.max(1, Math.min(courtsCount, Math.floor(playersCount / 4)))} 場
+                  {courtsCount === "" ? "—" : `${Math.max(1, Math.min(safeCourtsCount, Math.floor(safePlayersCount / 4)))} 場`}
                 </span>
               </label>
               <input
@@ -609,7 +623,11 @@ function RotationPlannerContent() {
                 step="1"
                 className="number-input"
                 value={courtsCount}
-                onChange={e => setCourtsCount(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                onChange={e => setCourtsCount(e.target.value)}
+                onBlur={() => {
+                  const v = Math.max(1, Math.floor(Number(courtsCount) || 1));
+                  setCourtsCount(String(v));
+                }}
               />
             </div>
           )}
@@ -618,7 +636,7 @@ function RotationPlannerContent() {
           <div className="input-group">
             <label className="input-label">
               ⏱️ 活動總時間（分鐘）
-              <span className="label-badge">{totalMinutes} 分鐘</span>
+              <span className="label-badge">{totalMinutes === "" ? "—" : `${safeTotalMinutes} 分鐘`}</span>
             </label>
             <input
               type="number"
@@ -626,7 +644,11 @@ function RotationPlannerContent() {
               step="5"
               className="number-input"
               value={totalMinutes}
-              onChange={e => setTotalMinutes(Math.max(10, Number(e.target.value)))}
+              onChange={e => setTotalMinutes(e.target.value)}
+              onBlur={() => {
+                const v = Math.max(10, Number(totalMinutes) || 120);
+                setTotalMinutes(String(v));
+              }}
             />
           </div>
 
@@ -634,7 +656,7 @@ function RotationPlannerContent() {
           <div className="input-group">
             <label className="input-label">
               ⚡ 一場最大時間（分鐘）
-              <span className="label-badge">{matchMinutes} 分鐘/輪</span>
+              <span className="label-badge">{matchMinutes === "" ? "—" : `${safeMatchMinutes} 分鐘/輪`}</span>
             </label>
             <input
               type="number"
@@ -642,7 +664,11 @@ function RotationPlannerContent() {
               step="1"
               className="number-input"
               value={matchMinutes}
-              onChange={e => setMatchMinutes(Math.max(5, Number(e.target.value)))}
+              onChange={e => setMatchMinutes(e.target.value)}
+              onBlur={() => {
+                const v = Math.max(5, Number(matchMinutes) || 15);
+                setMatchMinutes(String(v));
+              }}
             />
           </div>
 
@@ -650,7 +676,7 @@ function RotationPlannerContent() {
           <div className="input-group">
             <label className="input-label">
               🧘 開場暖身/緩衝（分鐘）
-              <span className="label-badge">{bufferMinutes} 分鐘</span>
+              <span className="label-badge">{bufferMinutes === "" ? "—" : `${safeBufferMinutes} 分鐘`}</span>
             </label>
             <input
               type="number"
@@ -658,7 +684,11 @@ function RotationPlannerContent() {
               step="1"
               className="number-input"
               value={bufferMinutes}
-              onChange={e => setBufferMinutes(Math.max(0, Number(e.target.value)))}
+              onChange={e => setBufferMinutes(e.target.value)}
+              onBlur={() => {
+                const v = Math.max(0, Number(bufferMinutes) || 0);
+                setBufferMinutes(String(v));
+              }}
             />
           </div>
         </div>
