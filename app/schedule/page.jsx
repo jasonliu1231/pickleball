@@ -493,6 +493,7 @@ function RotationPlannerContent() {
   // Inputs (stored as strings so users can freely clear and retype)
   const [playersCount, setPlayersCount] = useState("6");
   const [courtsCount, setCourtsCount] = useState("2");
+  const [gamesPerPlayer, setGamesPerPlayer] = useState("6");
   const [totalMinutes, setTotalMinutes] = useState("120");
   const [matchMinutes, setMatchMinutes] = useState("15");
   const [bufferMinutes, setBufferMinutes] = useState("10");
@@ -505,6 +506,7 @@ function RotationPlannerContent() {
 
   const safePlayersCount = Math.max(4, Math.floor(Number(playersCount) || 4));
   const safeCourtsCount = Math.max(1, Math.floor(Number(courtsCount) || 1));
+  const safeGamesPerPlayer = Math.max(1, Math.floor(Number(gamesPerPlayer) || 1));
   const safeTotalMinutes = Math.max(10, Number(totalMinutes) || 120);
   const safeMatchMinutes = Math.max(5, Number(matchMinutes) || 15);
   const safeBufferMinutes = Math.max(0, Number(bufferMinutes) || 0);
@@ -513,12 +515,14 @@ function RotationPlannerContent() {
   const generateSchedule = useCallback((overrides = {}) => {
     const rawPlayers = overrides.playersCount ?? playersCount;
     const rawCourts = overrides.courtsCount ?? courtsCount;
+    const rawGames = overrides.gamesPerPlayer ?? gamesPerPlayer;
     const rawTotal = overrides.totalMinutes ?? totalMinutes;
     const rawMatch = overrides.matchMinutes ?? matchMinutes;
     const rawBuffer = overrides.bufferMinutes ?? bufferMinutes;
     const res = generateRotationSchedule({
       playersCount: Math.max(4, Math.floor(Number(rawPlayers) || 4)),
       courtsCount: Math.max(1, Math.floor(Number(rawCourts) || 1)),
+      gamesPerPlayer: Math.max(1, Math.floor(Number(rawGames) || 1)),
       totalMinutes: Math.max(10, Number(rawTotal) || 120),
       matchMinutes: Math.max(5, Number(rawMatch) || 15),
       bufferMinutes: Math.max(0, Number(rawBuffer) || 0),
@@ -526,14 +530,15 @@ function RotationPlannerContent() {
       mode: overrides.mode ?? mode,
     });
     setScheduleData(res);
-  }, [playersCount, courtsCount, totalMinutes, matchMinutes, bufferMinutes, playerNamesText, mode]);
+  }, [playersCount, courtsCount, gamesPerPlayer, totalMinutes, matchMinutes, bufferMinutes, playerNamesText, mode]);
 
-  // Auto-generate on initial load and when mode, playersCount, or courtsCount changes
+  // Auto-generate on initial load and when mode, playersCount, courtsCount, or gamesPerPlayer changes
   useEffect(() => {
     if (playersCount === "" || Number(playersCount) < 4) return;
     if (mode === "multi" && (courtsCount === "" || Number(courtsCount) < 1)) return;
+    if (mode === "multi" && (gamesPerPlayer === "" || Number(gamesPerPlayer) < 1)) return;
     generateSchedule();
-  }, [mode, playersCount, courtsCount]);
+  }, [mode, playersCount, courtsCount, gamesPerPlayer]);
 
   // Copy plain text schedule to clipboard
   const handleCopyText = () => {
@@ -632,25 +637,66 @@ function RotationPlannerContent() {
             </div>
           )}
 
-          {/* Total Minutes */}
-          <div className="input-group">
-            <label className="input-label">
-              ⏱️ 活動總時間（分鐘）
-              <span className="label-badge">{totalMinutes === "" ? "—" : `${safeTotalMinutes} 分鐘`}</span>
-            </label>
-            <input
-              type="number"
-              min="10"
-              step="5"
-              className="number-input"
-              value={totalMinutes}
-              onChange={e => setTotalMinutes(e.target.value)}
-              onBlur={() => {
-                const v = Math.max(10, Number(totalMinutes) || 120);
-                setTotalMinutes(String(v));
-              }}
-            />
-          </div>
+          {/* Games per Player (multi-court mode) OR Total Minutes (other modes) */}
+          {mode === "multi" ? (
+            <div className="input-group">
+              <label className="input-label">
+                🎯 每人場數
+                <span className="label-badge">{gamesPerPlayer === "" ? "—" : `${safeGamesPerPlayer} 場`}</span>
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                className="number-input"
+                value={gamesPerPlayer}
+                onChange={e => setGamesPerPlayer(e.target.value)}
+                onBlur={() => {
+                  const v = Math.max(1, Math.floor(Number(gamesPerPlayer) || 1));
+                  setGamesPerPlayer(String(v));
+                }}
+              />
+              {scheduleData?.mode === "multi" && scheduleData?.invalidGamesInfo && (
+                <div style={{ fontSize: "12px", fontWeight: 700, color: "#dc2626", lineHeight: 1.4 }}>
+                  ⚠️ {safePlayersCount} 人每人 {safeGamesPerPlayer} 場（共 {safePlayersCount * safeGamesPerPlayer} 人次）不是 4 的倍數，請改選{" "}
+                  <button
+                    type="button"
+                    onClick={() => setGamesPerPlayer(String(scheduleData.invalidGamesInfo.lower))}
+                    style={{ textDecoration: "underline", color: "#b91c1c", background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 800 }}
+                  >
+                    {scheduleData.invalidGamesInfo.lower} 場
+                  </button>
+                  {" 或 "}
+                  <button
+                    type="button"
+                    onClick={() => setGamesPerPlayer(String(scheduleData.invalidGamesInfo.upper))}
+                    style={{ textDecoration: "underline", color: "#b91c1c", background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 800 }}
+                  >
+                    {scheduleData.invalidGamesInfo.upper} 場
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="input-group">
+              <label className="input-label">
+                ⏱️ 活動總時間（分鐘）
+                <span className="label-badge">{totalMinutes === "" ? "—" : `${safeTotalMinutes} 分鐘`}</span>
+              </label>
+              <input
+                type="number"
+                min="10"
+                step="5"
+                className="number-input"
+                value={totalMinutes}
+                onChange={e => setTotalMinutes(e.target.value)}
+                onBlur={() => {
+                  const v = Math.max(10, Number(totalMinutes) || 120);
+                  setTotalMinutes(String(v));
+                }}
+              />
+            </div>
+          )}
 
           {/* Match Minutes */}
           <div className="input-group">
@@ -767,7 +813,7 @@ function RotationPlannerContent() {
                 </div>
                 <div className={`mode-help-item ${mode === "multi" ? "active" : ""}`}>
                   <div className="mode-help-title">🏟️ 多場模式（多場地同時・不限人數）</div>
-                  <p>可自訂同時場地數（例如 20 人開 2～3 場），同一輪絕不重複上場、每人場次完全相同，並優先原地續打不卡場、減少連打、盡量不重複隊友與對手。</p>
+                  <p>可自訂同時場地數與每人想打幾場（不限人數），預估總時間會自動算出；同一輪絕不重複上場、每人場次完全相同，並優先原地續打不卡場、減少連打、盡量不重複隊友與對手。</p>
                 </div>
                 <div className={`mode-help-item ${mode === "dupr" ? "active" : ""}`}>
                   <div className="mode-help-title">🏆 DUPR 模式（全員循環互搭）</div>
@@ -834,7 +880,7 @@ function RotationPlannerContent() {
           <div className="metric-item">
             <div className="metric-label">預估活動總耗時</div>
             <div className="metric-value">
-              {scheduleData.mode === "dupr"
+              {scheduleData.mode === "dupr" || scheduleData.mode === "multi"
                 ? <>{scheduleData.actualUsedMinutes} <span className="unit">分鐘</span></>
                 : <>{scheduleData.actualUsedMinutes} / {scheduleData.totalMinutes} <span className="unit">分鐘</span></>}
             </div>
@@ -843,7 +889,7 @@ function RotationPlannerContent() {
       )}
 
       {/* Printable Sheet (Standard A4 Format) */}
-      {scheduleData && (
+      {scheduleData && !scheduleData.invalidGamesInfo && (
         <div className="a4-sheet-container print-area">
           {/* Header */}
           <div className="print-header">
@@ -863,7 +909,12 @@ function RotationPlannerContent() {
             <div className="print-meta-grid">
               <span><strong>活動日期：</strong>______年____月____日</span>
               <span><strong>球場地點：</strong>__________</span>
-              <span><strong>活動時間：</strong>{scheduleData.totalMinutes} 分鐘（每輪 {scheduleData.matchMinutes} 分）</span>
+              <span>
+                <strong>活動時間：</strong>
+                {scheduleData.mode === "multi"
+                  ? `預估 ${scheduleData.actualUsedMinutes} 分鐘（每人 ${scheduleData.minPlayed} 場・每輪 ${scheduleData.matchMinutes} 分）`
+                  : `${scheduleData.totalMinutes} 分鐘（每輪 ${scheduleData.matchMinutes} 分）`}
+              </span>
               <span><strong>主辦場主：</strong>__________</span>
             </div>
           </div>
